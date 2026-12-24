@@ -37,6 +37,9 @@
   #picker { position:fixed; z-index:3; left:50%; bottom:10px; translate:-50% 0; display:flex; gap:2px; padding:4px; border-radius:999px; background:#0009; backdrop-filter:blur(6px); white-space:nowrap; }
   #picker button, body #picker button:not(.side):not(#leave) { border:0; border-radius:999px; padding:6px clamp(9px,2.6vw,16px); background:none; color:#fff; font:14px system-ui, sans-serif; -webkit-text-stroke:0; }
   #picker button[aria-current], body #picker button[aria-current]:not(.side):not(#leave) { background:#fff; color:#1a1a1a; }
+  #mute, body #mute:not(.side):not(#leave) { position:fixed; z-index:4; top:10px; right:12px; width:38px; height:38px; min-width:0; padding:0; display:grid; place-items:center; border:0; border-radius:50%; background:#0009; color:#fff; }
+  #mute .off, #mute[aria-pressed="true"] .on { display:none; }
+  #mute[aria-pressed="true"] .off { display:inline; }
   #fade { position:fixed; z-index:1; inset:0; width:100%; height:100%; pointer-events:none; }
   button.side, body.sketch button.side { position:fixed; z-index:2; top:0; width:clamp(20px,3vw,44px); height:100%; padding:0; border:0; border-radius:0; opacity:.4; transition:opacity .3s; }
   button.side:hover, button.side:focus-visible { opacity:1; }
@@ -90,8 +93,13 @@
   <button data-booth="xmas">Christmas</button>
   <button data-booth="classic">Vintage</button>
   <button data-booth="sketch">Doodle</button>
-  <button data-booth="aero">Aero</button>
+  <button data-booth="aero">Y2K</button>
 </nav>
+<button id="mute" aria-label="Mute music" aria-pressed="false">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5M21.500 9.5l-5 5"/>
+  </svg>
+</button>
 <div class="panel" id="done" hidden>
   <p id="printMsg" role="status"></p>
   <div class="row" id="doneButtons">
@@ -536,6 +544,42 @@ const printSound = new Audio('photo-booth-print-delivery-whir.mp3');
 shutterSound.preload = printSound.preload = 'auto';
 printSound.loop = true;
 function play(sound, from = 0) { sound.currentTime = from; sound.play().catch(() => {}); }
+
+/* ---------- background music: one quiet loop per booth, cross-faded ---------- */
+// file and volume; the volumes even out how loud the four recordings are
+const MUSIC = { xmas: ['christmas', .13], classic: ['vintage', .16], sketch: ['doodle', .18], aero: ['y2k', .18] };
+const tracks = {};
+// iPhones ignore audio.volume, so on a web page the level goes through Web Audio; a file:// page cannot
+const mixer = location.protocol.startsWith('http') ? new AudioContext() : null;
+let heard = false, quiet = false, fading = 0;
+function track(name) {
+  if (tracks[name]) return tracks[name];
+  const [file, full] = MUSIC[name], audio = new Audio(file + '.mp3');
+  audio.loop = true;
+  let gain = null;
+  if (mixer) { gain = mixer.createGain(); gain.gain.value = 0; mixer.createMediaElementSource(audio).connect(gain).connect(mixer.destination); }
+  else audio.volume = 0;
+  return tracks[name] = { audio, full, gain, level: 0 };
+}
+// moves every track towards where it should be: the current booth's up, all others down
+function soundtrack() {
+  if (!heard) return;   // browsers allow no sound before the first tap or key
+  mixer?.resume();
+  const wanted = quiet ? null : active, now = wanted && track(wanted);
+  if (now?.audio.paused) now.audio.play().catch(() => {});
+  clearInterval(fading);
+  fading = setInterval(() => {
+    let moving = false;
+    for (const [name, t] of Object.entries(tracks)) {
+      const goal = name === wanted ? t.full : 0, step = t.full * (quiet ? .2 : .03);   // about 1.7s between booths, quick for mute
+      t.level = goal > t.level ? Math.min(goal, t.level + step) : Math.max(goal, t.level - step);
+      if (t.gain) t.gain.gain.value = t.level; else t.audio.volume = t.level;
+      if (t.level !== goal) moving = true; else if (!goal) t.audio.pause();
+    }
+    if (!moving) clearInterval(fading);
+  }, 50);
+}
+for (const type of ['pointerup', 'keydown']) addEventListener(type, () => { if (!heard || tracks[active]?.audio.paused && !quiet) { heard = true; soundtrack(); } }, true);
 
 /* ---------- photos ---------- */
 const TONES = {
@@ -1848,6 +1892,12 @@ dress(active); built = true;
 const markBooth = () => { for (const b of $('picker').children) b.toggleAttribute('aria-current', b.dataset.booth === active); };
 for (const b of $('picker').children) b.onclick = () => visit(b.dataset.booth);
 markBooth();
+$('mute').onclick = () => {
+  quiet = !quiet;
+  $('mute').setAttribute('aria-pressed', quiet);
+  $('mute').setAttribute('aria-label', quiet ? 'Unmute music' : 'Mute music');
+  soundtrack();
+};
 // changing booths: a still of the one being left slides off and melts away
 async function visit(name) {
   if (busy || view !== 'outside' || !name || name === active) return;
@@ -1865,7 +1915,7 @@ async function visit(name) {
     fade.style.maskImage = `linear-gradient(to ${by > 0 ? 'left' : 'right'}, transparent, #000 ${feather}%)`;
   };
   slide(0); fade.hidden = false;
-  active = name; markBooth(); dress(name);
+  active = name; markBooth(); soundtrack(); dress(name);
   scene.background.set(T.sky); flatness = name === 'sketch' ? 1 : 0;
   setScreen('start');
   await tween(1100, slide);
