@@ -676,10 +676,12 @@ function makePrint() {
   }
   const { film } = T.frames[choice.frame];
   if (film) sprockets(x, w, h);
+  // the date and time, stamped under each frame the way film cameras did
+  const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' ');
   shots.forEach((s, i) => {
     const l = 30 + (i % cols) * (cw + 20), t = top + Math.floor(i / cols) * (ch + 20);
     x.drawImage(develop(s), l, t);
-    if (film) { x.fillStyle = '#e8953a'; x.font = '600 14px ui-monospace, monospace'; x.textAlign = 'left'; x.fillText(`\u25b8 ${i + 1}A   SAFETY FILM 400`, l + 6, t + ch + 15); }
+    if (film) { x.fillStyle = '#e8953a'; x.font = '600 14px ui-monospace, monospace'; x.textAlign = 'left'; x.fillText(stamp, l + 6, t + ch + 15); }
     if (framed) { x.strokeStyle = '#7f9db9'; x.lineWidth = 3; x.strokeRect(l - 1.5, t - 1.5, cw + 3, ch + 3); }
   });
   x.strokeStyle = x.fillStyle = ink; x.lineWidth = 3; if (!T.aero && !film) x.strokeRect(14, 14, w - 28, h - 28);
