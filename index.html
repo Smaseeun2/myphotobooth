@@ -1909,8 +1909,7 @@ $('mute').onclick = () => {
   soundtrack();
 };
 /* ---------- left of every booth: a black dressing room with a mirror, a lamp and a contact card ---------- */
-const LINKS = [['GitHub', 'https://github.com/Smaseeun2'],
-  ['Email', 'mailto:maseeun0313@gmail.com'],
+const LINKS = [['Email', 'mailto:maseeun0313@gmail.com'],
   ['Instagram', 'https://www.instagram.com/whatuwant_S2/']];
 const openLink = url => url.startsWith('mailto:') ? location.href = url : window.open(url, '_blank', 'noopener');
 let room;   // built on the first visit, once the fonts are in
@@ -1953,16 +1952,17 @@ function mirrorUp() {
   // the contact card, cut and laid out like a four-cut print
   const face = paint(400, 600, x => {
     x.fillStyle = '#f7f3ea'; x.fillRect(0, 0, 400, 600);
-    // where the four photos would be: the title and the three addresses, one to a frame
+    // where the photos would be: a wide frame for the title, then one frame to an address
     x.textAlign = 'center';
-    const lines = [['Contact'], ['GitHub', 'Smaseeun2'], ['Email', 'maseeun0313', '@gmail.com'], ['Instagram', '@whatuwant_S2']];
-    lines.forEach(([title, ...rest], i) => {
-      const left = 16 + (i % 2) * 188, top = 16 + Math.floor(i / 2) * 266, mid = left + 90;
-      x.fillStyle = '#241511'; x.fillRect(left, top, 180, 250);
+    const frame = (left, top, wide, title, size, mid, rest = []) => {
+      x.fillStyle = '#241511'; x.fillRect(left, top, wide, 250);
       x.fillStyle = '#f3e6cc';
-      x.font = `${rest.length ? 46 : 60}px ${DISPLAY}`; x.fillText(title, mid, top + (rest.length ? 96 : 142));
-      x.font = `33px ${DISPLAY}`; rest.forEach((part, n) => x.fillText(part, mid, top + 160 + n * 40, 168));
-    });
+      x.font = `${size}px ${DISPLAY}`; x.fillText(title, left + wide / 2, top + mid);
+      x.font = `33px ${DISPLAY}`; rest.forEach((part, n) => x.fillText(part, left + wide / 2, top + 160 + n * 40, wide - 12));
+    };
+    frame(16, 16, 368, 'Contact', 88, 150);
+    frame(16, 282, 180, 'Email', 46, 96, ['maseeun0313', '@gmail.com']);
+    frame(204, 282, 180, 'Instagram', 46, 96, ['@whatuwant_S2']);
     x.fillStyle = '#3b0d0f'; x.font = `36px ${DISPLAY}`; x.fillText('The Red Curtain', 200, 576);
   });
   const paper = new THREE.MeshStandardMaterial({ map: face, roughness: .7, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .25, toneMapped: false });
@@ -2019,9 +2019,9 @@ function mirrorHit() {
   ray.setFromCamera(mouse, camera);
   const onCard = ray.intersectObject(card)[0];
   if (room.held) {
-    // frames 2 to 4 are the links; the first is the title
+    // the lower two frames are the links; the wide one is the title
     const x = onCard ? onCard.uv.x * 400 : 0, y = onCard ? (1 - onCard.uv.y) * 600 : 0;
-    const link = y < 532 && LINKS[(y > 274 ? 2 : 0) + (x > 200 ? 1 : 0) - 1];
+    const link = y > 274 && y < 532 && LINKS[x > 200 ? 1 : 0];
     return { go: link ? () => openLink(link[1]) : () => holdCard(false) };
   }
   if (onCard) return { go: () => holdCard(true) };
