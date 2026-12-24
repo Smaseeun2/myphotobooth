@@ -650,6 +650,10 @@ function develop(shot) {
   x.fillStyle = v; if (!T.aero) x.fillRect(0, 0, W, H);
   return c;
 }
+function sprockets(x, w, h, wide = 15, tall = 20, gap = 40, edge = 8) {
+  x.fillStyle = '#efe4cb';
+  for (let y = gap / 3; y + tall < h; y += gap) for (const left of [edge, w - edge - wide]) { x.beginPath(); x.roundRect(left, y, wide, tall, wide / 4); x.fill(); }
+}
 function makePrint() {
   const { cols, w, h, cw, ch } = LAYOUTS[choice.layout], { bg, ink } = T.frames[choice.frame];
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -670,12 +674,15 @@ function makePrint() {
     for (const turn of [-.55, .55]) { x.fillStyle = '#2f9a5b'; x.beginPath(); x.ellipse(cx + side * 16 * turn, h - 92 + 30 * turn, 34, 14, turn * side, 0, 7); x.fill(); }
     for (const [dx, dy] of [[0, 0], [14, 6], [4, 16]]) { x.fillStyle = '#e0242f'; x.beginPath(); x.arc(cx + side * dx - side * 8, h - 98 + dy, 9, 0, 7); x.fill(); }
   }
+  const { film } = T.frames[choice.frame];
+  if (film) sprockets(x, w, h);
   shots.forEach((s, i) => {
     const l = 30 + (i % cols) * (cw + 20), t = top + Math.floor(i / cols) * (ch + 20);
     x.drawImage(develop(s), l, t);
+    if (film) { x.fillStyle = '#e8953a'; x.font = '600 14px ui-monospace, monospace'; x.textAlign = 'left'; x.fillText(`\u25b8 ${i + 1}A   SAFETY FILM 400`, l + 6, t + ch + 15); }
     if (framed) { x.strokeStyle = '#7f9db9'; x.lineWidth = 3; x.strokeRect(l - 1.5, t - 1.5, cw + 3, ch + 3); }
   });
-  x.strokeStyle = x.fillStyle = ink; x.lineWidth = 3; if (!T.aero) x.strokeRect(14, 14, w - 28, h - 28);
+  x.strokeStyle = x.fillStyle = ink; x.lineWidth = 3; if (!T.aero && !film) x.strokeRect(14, 14, w - 28, h - 28);
   x.textAlign = 'center';
   if (T.doodles) [[.1, h - 80], [.9, h - 66], [.19, h - 42], [.8, h - 118]].forEach(([u, y], n) => doodle(x, w * u, y, 20, n % 3));
   x.font = `68px ${T.display}, cursive`; x.fillText(T.title, w / 2, h - 82, w - 60);
@@ -853,6 +860,7 @@ function drawScreen(time) {
   for (const b of buttons) {
     if (b.swatch) {
       frameRect(b.x, b.y, b.w, b.h, choice.frame === b.id || hover === b.id, b.swatch.bg);
+      if (b.swatch.film) { g.save(); g.translate(b.x, b.y); sprockets(g, b.w, b.h, 9, 11, 19, 8); g.restore(); }
       if (b.swatch.window) { g.save(); g.translate(b.x, b.y); windowBar(g, b.w, 28, ''); g.restore(); }
       text(b.label, b.x + b.w / 2, b.y + b.h + 30, 38, T.fg, T.display);
     } else if (b.tone) pill({ ...b, solid: choice.tone === b.id }, 40);
@@ -1844,7 +1852,7 @@ const THEMES = {
   xmas: { title: 'Merry Booth', display: DISPLAY, body: '"Libre Caslon Text"', fg: '#fff4dc', screen: '#0f2f22', plate: '#163d2d', plateOn: '#1f5940', line: '#fff4dc77', on: '#fff', onInk: '#8e1018', sky: '#0b1630', xmas: true, tone: 'color', mock: ['#fff4dc', '#b3121f'],
     frames: { holly: { name: 'Holly', bg: '#14503a', ink: '#fff4dc' }, berry: { name: 'Berry', bg: '#8e1018', ink: '#fff4dc' }, frost: { name: 'Snow', bg: '#eef4fb', ink: '#14503a' }, night: { name: 'Night', bg: '#14244a', ink: '#fff4dc' } } },
   classic: { title: 'The Red Curtain', display: DISPLAY, body: '"Libre Caslon Text"', fg: '#f3e6cc', screen: '#0b0806', plate: '#16110e', plateOn: '#2c2520', line: '#f3e6cc55', on: '#fff', onInk: '#1f1710', sky: '#1a100c', tone: 'sepia', mock: ['#efe4cb', '#6d5a47'],
-    frames: { ivory: { name: 'Ivory', bg: '#efe4cb', ink: '#3a2618' }, noir: { name: 'Noir', bg: '#141110', ink: '#efe4cb' }, rouge: { name: 'Rouge', bg: '#7c1118', ink: '#efe4cb' }, vert: { name: 'Viridian', bg: '#1f3a30', ink: '#efe4cb' } } },
+    frames: { ivory: { name: 'Ivory', bg: '#efe4cb', ink: '#3a2618' }, noir: { name: 'Noir', bg: '#141110', ink: '#efe4cb' }, rouge: { name: 'Rouge', bg: '#7c1118', ink: '#efe4cb' }, film: { name: 'Film', bg: '#0c0a09', ink: '#efe4cb', film: true } } },
   sketch: { title: 'Doodle Booth', display: HAND, body: HAND, fg: INK, screen: PAPER, plate: PAPER, plateOn: CORAL, line: INK, on: '#e4572e', onInk: PAPER, sky: PAPER, doodles: true, tone: 'mono', mock: [PAPER, CORAL],
     frames: { ink: { name: 'Black', bg: INK, ink: PAPER }, paper: { name: 'White', bg: PAPER, ink: INK }, coral: { name: 'Coral', bg: CORAL, ink: INK } } },
   aero: { title: 'Aero Booth', display: AERO, body: AERO, fg: '#0a3d66', screen: '#cfeefe', plate: '#ffffff', plateOn: '#c4ecff', line: '#2a86c8', on: '#37b34a', onInk: '#ffffff', sky: '#8fd0f5', aero: true, tone: 'color', mock: ['#ffffff', '#5aa9e0'],
