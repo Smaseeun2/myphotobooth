@@ -1,0 +1,2063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Red Curtain Photobooth</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Caveat+Brush&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; margin:0; }
+  body { overflow:hidden; background:#140d0a; color:#f3e6cc; font:16px/1.6 "Libre Caslon Text", serif; }
+  canvas#scene { display:block; width:100vw; height:100vh; height:100dvh; touch-action:none; }
+  body::after { content:""; position:fixed; inset:0; pointer-events:none; box-shadow:inset 0 0 22vmin #000c; }
+  .panel { position:fixed; z-index:2; left:50%; bottom:20px; translate:-50% 0; width:max-content; max-width:calc(100vw - 24px);
+    display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 22px; text-align:center;
+    background:#1d120ce8; border-radius:10px; }
+  [hidden] { display:none !important; }
+  h1 { font:400 40px/1.15 "Great Vibes", cursive; color:#f3e6cc; }
+  .row { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  button, .file { font:400 27px/1.2 "Great Vibes", cursive; padding:8px 30px 10px; border:1px solid #f3e6cc66; border-radius:10px; background:transparent; color:#f3e6cc; -webkit-text-stroke:.4px currentColor; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:#fff; }
+  .primary { background:#f3e6cc; color:#1f1710; -webkit-text-stroke:.7px #1f1710; }
+  button:disabled { opacity:.4; cursor:default; }
+  #done button { padding-inline:18px; }
+  :focus-visible, .file:focus-within, input:focus-visible + span { outline:3px solid #ffe2a0; outline-offset:3px; }
+  #keys, #files { position:fixed; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
+  #flash { position:fixed; inset:0; z-index:3; background:#fffaf0; opacity:0; pointer-events:none; }
+  #flash.go { animation:flash .6s ease-out; }
+  @keyframes flash { from { opacity:1 } to { opacity:0 } }
+  @media (min-aspect-ratio:6/5) {
+    #done { left:auto; right:24px; bottom:auto; top:50%; translate:0 -50%; width:320px; }
+    #done .row { flex-direction:column; }
+  }
+  /* the computer comes with its own old pointer */
+  body.aero { --arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='34' viewBox='0 0 11 17' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='1' height='1' fill='black'/%3E%3Crect x='0' y='1' width='1' height='1' fill='black'/%3E%3Crect x='1' y='1' width='1' height='1' fill='black'/%3E%3Crect x='0' y='2' width='1' height='1' fill='black'/%3E%3Crect x='1' y='2' width='1' height='1' fill='white'/%3E%3Crect x='2' y='2' width='1' height='1' fill='black'/%3E%3Crect x='0' y='3' width='1' height='1' fill='black'/%3E%3Crect x='1' y='3' width='1' height='1' fill='white'/%3E%3Crect x='2' y='3' width='1' height='1' fill='white'/%3E%3Crect x='3' y='3' width='1' height='1' fill='black'/%3E%3Crect x='0' y='4' width='1' height='1' fill='black'/%3E%3Crect x='1' y='4' width='1' height='1' fill='white'/%3E%3Crect x='2' y='4' width='1' height='1' fill='white'/%3E%3Crect x='3' y='4' width='1' height='1' fill='white'/%3E%3Crect x='4' y='4' width='1' height='1' fill='black'/%3E%3Crect x='0' y='5' width='1' height='1' fill='black'/%3E%3Crect x='1' y='5' width='1' height='1' fill='white'/%3E%3Crect x='2' y='5' width='1' height='1' fill='white'/%3E%3Crect x='3' y='5' width='1' height='1' fill='white'/%3E%3Crect x='4' y='5' width='1' height='1' fill='white'/%3E%3Crect x='5' y='5' width='1' height='1' fill='black'/%3E%3Crect x='0' y='6' width='1' height='1' fill='black'/%3E%3Crect x='1' y='6' width='1' height='1' fill='white'/%3E%3Crect x='2' y='6' width='1' height='1' fill='white'/%3E%3Crect x='3' y='6' width='1' height='1' fill='white'/%3E%3Crect x='4' y='6' width='1' height='1' fill='white'/%3E%3Crect x='5' y='6' width='1' height='1' fill='white'/%3E%3Crect x='6' y='6' width='1' height='1' fill='black'/%3E%3Crect x='0' y='7' width='1' height='1' fill='black'/%3E%3Crect x='1' y='7' width='1' height='1' fill='white'/%3E%3Crect x='2' y='7' width='1' height='1' fill='white'/%3E%3Crect x='3' y='7' width='1' height='1' fill='white'/%3E%3Crect x='4' y='7' width='1' height='1' fill='white'/%3E%3Crect x='5' y='7' width='1' height='1' fill='white'/%3E%3Crect x='6' y='7' width='1' height='1' fill='white'/%3E%3Crect x='7' y='7' width='1' height='1' fill='black'/%3E%3Crect x='0' y='8' width='1' height='1' fill='black'/%3E%3Crect x='1' y='8' width='1' height='1' fill='white'/%3E%3Crect x='2' y='8' width='1' height='1' fill='white'/%3E%3Crect x='3' y='8' width='1' height='1' fill='white'/%3E%3Crect x='4' y='8' width='1' height='1' fill='white'/%3E%3Crect x='5' y='8' width='1' height='1' fill='white'/%3E%3Crect x='6' y='8' width='1' height='1' fill='white'/%3E%3Crect x='7' y='8' width='1' height='1' fill='white'/%3E%3Crect x='8' y='8' width='1' height='1' fill='black'/%3E%3Crect x='0' y='9' width='1' height='1' fill='black'/%3E%3Crect x='1' y='9' width='1' height='1' fill='white'/%3E%3Crect x='2' y='9' width='1' height='1' fill='white'/%3E%3Crect x='3' y='9' width='1' height='1' fill='white'/%3E%3Crect x='4' y='9' width='1' height='1' fill='white'/%3E%3Crect x='5' y='9' width='1' height='1' fill='white'/%3E%3Crect x='6' y='9' width='1' height='1' fill='white'/%3E%3Crect x='7' y='9' width='1' height='1' fill='white'/%3E%3Crect x='8' y='9' width='1' height='1' fill='white'/%3E%3Crect x='9' y='9' width='1' height='1' fill='black'/%3E%3Crect x='0' y='10' width='1' height='1' fill='black'/%3E%3Crect x='1' y='10' width='1' height='1' fill='white'/%3E%3Crect x='2' y='10' width='1' height='1' fill='white'/%3E%3Crect x='3' y='10' width='1' height='1' fill='white'/%3E%3Crect x='4' y='10' width='1' height='1' fill='white'/%3E%3Crect x='5' y='10' width='1' height='1' fill='white'/%3E%3Crect x='6' y='10' width='1' height='1' fill='black'/%3E%3Crect x='7' y='10' width='1' height='1' fill='black'/%3E%3Crect x='8' y='10' width='1' height='1' fill='black'/%3E%3Crect x='9' y='10' width='1' height='1' fill='black'/%3E%3Crect x='10' y='10' width='1' height='1' fill='black'/%3E%3Crect x='0' y='11' width='1' height='1' fill='black'/%3E%3Crect x='1' y='11' width='1' height='1' fill='white'/%3E%3Crect x='2' y='11' width='1' height='1' fill='white'/%3E%3Crect x='3' y='11' width='1' height='1' fill='black'/%3E%3Crect x='4' y='11' width='1' height='1' fill='white'/%3E%3Crect x='5' y='11' width='1' height='1' fill='white'/%3E%3Crect x='6' y='11' width='1' height='1' fill='black'/%3E%3Crect x='0' y='12' width='1' height='1' fill='black'/%3E%3Crect x='1' y='12' width='1' height='1' fill='white'/%3E%3Crect x='2' y='12' width='1' height='1' fill='black'/%3E%3Crect x='4' y='12' width='1' height='1' fill='black'/%3E%3Crect x='5' y='12' width='1' height='1' fill='white'/%3E%3Crect x='6' y='12' width='1' height='1' fill='white'/%3E%3Crect x='7' y='12' width='1' height='1' fill='black'/%3E%3Crect x='0' y='13' width='1' height='1' fill='black'/%3E%3Crect x='1' y='13' width='1' height='1' fill='black'/%3E%3Crect x='4' y='13' width='1' height='1' fill='black'/%3E%3Crect x='5' y='13' width='1' height='1' fill='white'/%3E%3Crect x='6' y='13' width='1' height='1' fill='white'/%3E%3Crect x='7' y='13' width='1' height='1' fill='black'/%3E%3Crect x='0' y='14' width='1' height='1' fill='black'/%3E%3Crect x='5' y='14' width='1' height='1' fill='black'/%3E%3Crect x='6' y='14' width='1' height='1' fill='white'/%3E%3Crect x='7' y='14' width='1' height='1' fill='white'/%3E%3Crect x='8' y='14' width='1' height='1' fill='black'/%3E%3Crect x='5' y='15' width='1' height='1' fill='black'/%3E%3Crect x='6' y='15' width='1' height='1' fill='white'/%3E%3Crect x='7' y='15' width='1' height='1' fill='white'/%3E%3Crect x='8' y='15' width='1' height='1' fill='black'/%3E%3Crect x='6' y='16' width='1' height='1' fill='black'/%3E%3Crect x='7' y='16' width='1' height='1' fill='black'/%3E%3C/svg%3E") 0 0, default; --hand:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='34' viewBox='0 0 15 17' shape-rendering='crispEdges'%3E%3Crect x='4' y='0' width='1' height='1' fill='black'/%3E%3Crect x='5' y='0' width='1' height='1' fill='black'/%3E%3Crect x='3' y='1' width='1' height='1' fill='black'/%3E%3Crect x='4' y='1' width='1' height='1' fill='white'/%3E%3Crect x='5' y='1' width='1' height='1' fill='white'/%3E%3Crect x='6' y='1' width='1' height='1' fill='black'/%3E%3Crect x='3' y='2' width='1' height='1' fill='black'/%3E%3Crect x='4' y='2' width='1' height='1' fill='white'/%3E%3Crect x='5' y='2' width='1' height='1' fill='white'/%3E%3Crect x='6' y='2' width='1' height='1' fill='black'/%3E%3Crect x='3' y='3' width='1' height='1' fill='black'/%3E%3Crect x='4' y='3' width='1' height='1' fill='white'/%3E%3Crect x='5' y='3' width='1' height='1' fill='white'/%3E%3Crect x='6' y='3' width='1' height='1' fill='black'/%3E%3Crect x='3' y='4' width='1' height='1' fill='black'/%3E%3Crect x='4' y='4' width='1' height='1' fill='white'/%3E%3Crect x='5' y='4' width='1' height='1' fill='white'/%3E%3Crect x='6' y='4' width='1' height='1' fill='black'/%3E%3Crect x='7' y='4' width='1' height='1' fill='black'/%3E%3Crect x='8' y='4' width='1' height='1' fill='black'/%3E%3Crect x='3' y='5' width='1' height='1' fill='black'/%3E%3Crect x='4' y='5' width='1' height='1' fill='white'/%3E%3Crect x='5' y='5' width='1' height='1' fill='white'/%3E%3Crect x='6' y='5' width='1' height='1' fill='black'/%3E%3Crect x='7' y='5' width='1' height='1' fill='white'/%3E%3Crect x='8' y='5' width='1' height='1' fill='white'/%3E%3Crect x='9' y='5' width='1' height='1' fill='black'/%3E%3Crect x='10' y='5' width='1' height='1' fill='black'/%3E%3Crect x='11' y='5' width='1' height='1' fill='black'/%3E%3Crect x='3' y='6' width='1' height='1' fill='black'/%3E%3Crect x='4' y='6' width='1' height='1' fill='white'/%3E%3Crect x='5' y='6' width='1' height='1' fill='white'/%3E%3Crect x='6' y='6' width='1' height='1' fill='black'/%3E%3Crect x='7' y='6' width='1' height='1' fill='white'/%3E%3Crect x='8' y='6' width='1' height='1' fill='white'/%3E%3Crect x='9' y='6' width='1' height='1' fill='black'/%3E%3Crect x='10' y='6' width='1' height='1' fill='white'/%3E%3Crect x='11' y='6' width='1' height='1' fill='white'/%3E%3Crect x='12' y='6' width='1' height='1' fill='black'/%3E%3Crect x='13' y='6' width='1' height='1' fill='black'/%3E%3Crect x='0' y='7' width='1' height='1' fill='black'/%3E%3Crect x='1' y='7' width='1' height='1' fill='black'/%3E%3Crect x='3' y='7' width='1' height='1' fill='black'/%3E%3Crect x='4' y='7' width='1' height='1' fill='white'/%3E%3Crect x='5' y='7' width='1' height='1' fill='white'/%3E%3Crect x='6' y='7' width='1' height='1' fill='black'/%3E%3Crect x='7' y='7' width='1' height='1' fill='white'/%3E%3Crect x='8' y='7' width='1' height='1' fill='white'/%3E%3Crect x='9' y='7' width='1' height='1' fill='black'/%3E%3Crect x='10' y='7' width='1' height='1' fill='white'/%3E%3Crect x='11' y='7' width='1' height='1' fill='white'/%3E%3Crect x='12' y='7' width='1' height='1' fill='black'/%3E%3Crect x='13' y='7' width='1' height='1' fill='white'/%3E%3Crect x='14' y='7' width='1' height='1' fill='black'/%3E%3Crect x='0' y='8' width='1' height='1' fill='black'/%3E%3Crect x='1' y='8' width='1' height='1' fill='white'/%3E%3Crect x='2' y='8' width='1' height='1' fill='black'/%3E%3Crect x='3' y='8' width='1' height='1' fill='black'/%3E%3Crect x='4' y='8' width='1' height='1' fill='white'/%3E%3Crect x='5' y='8' width='1' height='1' fill='white'/%3E%3Crect x='6' y='8' width='1' height='1' fill='white'/%3E%3Crect x='7' y='8' width='1' height='1' fill='white'/%3E%3Crect x='8' y='8' width='1' height='1' fill='white'/%3E%3Crect x='9' y='8' width='1' height='1' fill='white'/%3E%3Crect x='10' y='8' width='1' height='1' fill='white'/%3E%3Crect x='11' y='8' width='1' height='1' fill='white'/%3E%3Crect x='12' y='8' width='1' height='1' fill='white'/%3E%3Crect x='13' y='8' width='1' height='1' fill='white'/%3E%3Crect x='14' y='8' width='1' height='1' fill='black'/%3E%3Crect x='0' y='9' width='1' height='1' fill='black'/%3E%3Crect x='1' y='9' width='1' height='1' fill='white'/%3E%3Crect x='2' y='9' width='1' height='1' fill='white'/%3E%3Crect x='3' y='9' width='1' height='1' fill='black'/%3E%3Crect x='4' y='9' width='1' height='1' fill='white'/%3E%3Crect x='5' y='9' width='1' height='1' fill='white'/%3E%3Crect x='6' y='9' width='1' height='1' fill='white'/%3E%3Crect x='7' y='9' width='1' height='1' fill='white'/%3E%3Crect x='8' y='9' width='1' height='1' fill='white'/%3E%3Crect x='9' y='9' width='1' height='1' fill='white'/%3E%3Crect x='10' y='9' width='1' height='1' fill='white'/%3E%3Crect x='11' y='9' width='1' height='1' fill='white'/%3E%3Crect x='12' y='9' width='1' height='1' fill='white'/%3E%3Crect x='13' y='9' width='1' height='1' fill='black'/%3E%3Crect x='1' y='10' width='1' height='1' fill='black'/%3E%3Crect x='2' y='10' width='1' height='1' fill='white'/%3E%3Crect x='3' y='10' width='1' height='1' fill='white'/%3E%3Crect x='4' y='10' width='1' height='1' fill='white'/%3E%3Crect x='5' y='10' width='1' height='1' fill='white'/%3E%3Crect x='6' y='10' width='1' height='1' fill='white'/%3E%3Crect x='7' y='10' width='1' height='1' fill='white'/%3E%3Crect x='8' y='10' width='1' height='1' fill='white'/%3E%3Crect x='9' y='10' width='1' height='1' fill='white'/%3E%3Crect x='10' y='10' width='1' height='1' fill='white'/%3E%3Crect x='11' y='10' width='1' height='1' fill='white'/%3E%3Crect x='12' y='10' width='1' height='1' fill='white'/%3E%3Crect x='13' y='10' width='1' height='1' fill='black'/%3E%3Crect x='2' y='11' width='1' height='1' fill='black'/%3E%3Crect x='3' y='11' width='1' height='1' fill='white'/%3E%3Crect x='4' y='11' width='1' height='1' fill='white'/%3E%3Crect x='5' y='11' width='1' height='1' fill='white'/%3E%3Crect x='6' y='11' width='1' height='1' fill='white'/%3E%3Crect x='7' y='11' width='1' height='1' fill='white'/%3E%3Crect x='8' y='11' width='1' height='1' fill='white'/%3E%3Crect x='9' y='11' width='1' height='1' fill='white'/%3E%3Crect x='10' y='11' width='1' height='1' fill='white'/%3E%3Crect x='11' y='11' width='1' height='1' fill='white'/%3E%3Crect x='12' y='11' width='1' height='1' fill='white'/%3E%3Crect x='13' y='11' width='1' height='1' fill='black'/%3E%3Crect x='2' y='12' width='1' height='1' fill='black'/%3E%3Crect x='3' y='12' width='1' height='1' fill='white'/%3E%3Crect x='4' y='12' width='1' height='1' fill='white'/%3E%3Crect x='5' y='12' width='1' height='1' fill='white'/%3E%3Crect x='6' y='12' width='1' height='1' fill='white'/%3E%3Crect x='7' y='12' width='1' height='1' fill='white'/%3E%3Crect x='8' y='12' width='1' height='1' fill='white'/%3E%3Crect x='9' y='12' width='1' height='1' fill='white'/%3E%3Crect x='10' y='12' width='1' height='1' fill='white'/%3E%3Crect x='11' y='12' width='1' height='1' fill='white'/%3E%3Crect x='12' y='12' width='1' height='1' fill='black'/%3E%3Crect x='3' y='13' width='1' height='1' fill='black'/%3E%3Crect x='4' y='13' width='1' height='1' fill='white'/%3E%3Crect x='5' y='13' width='1' height='1' fill='white'/%3E%3Crect x='6' y='13' width='1' height='1' fill='white'/%3E%3Crect x='7' y='13' width='1' height='1' fill='white'/%3E%3Crect x='8' y='13' width='1' height='1' fill='white'/%3E%3Crect x='9' y='13' width='1' height='1' fill='white'/%3E%3Crect x='10' y='13' width='1' height='1' fill='white'/%3E%3Crect x='11' y='13' width='1' height='1' fill='white'/%3E%3Crect x='12' y='13' width='1' height='1' fill='black'/%3E%3Crect x='4' y='14' width='1' height='1' fill='black'/%3E%3Crect x='5' y='14' width='1' height='1' fill='white'/%3E%3Crect x='6' y='14' width='1' height='1' fill='white'/%3E%3Crect x='7' y='14' width='1' height='1' fill='white'/%3E%3Crect x='8' y='14' width='1' height='1' fill='white'/%3E%3Crect x='9' y='14' width='1' height='1' fill='white'/%3E%3Crect x='10' y='14' width='1' height='1' fill='white'/%3E%3Crect x='11' y='14' width='1' height='1' fill='black'/%3E%3Crect x='4' y='15' width='1' height='1' fill='black'/%3E%3Crect x='5' y='15' width='1' height='1' fill='white'/%3E%3Crect x='6' y='15' width='1' height='1' fill='white'/%3E%3Crect x='7' y='15' width='1' height='1' fill='white'/%3E%3Crect x='8' y='15' width='1' height='1' fill='white'/%3E%3Crect x='9' y='15' width='1' height='1' fill='white'/%3E%3Crect x='10' y='15' width='1' height='1' fill='white'/%3E%3Crect x='11' y='15' width='1' height='1' fill='black'/%3E%3Crect x='4' y='16' width='1' height='1' fill='black'/%3E%3Crect x='5' y='16' width='1' height='1' fill='black'/%3E%3Crect x='6' y='16' width='1' height='1' fill='black'/%3E%3Crect x='7' y='16' width='1' height='1' fill='black'/%3E%3Crect x='8' y='16' width='1' height='1' fill='black'/%3E%3Crect x='9' y='16' width='1' height='1' fill='black'/%3E%3Crect x='10' y='16' width='1' height='1' fill='black'/%3E%3Crect x='11' y='16' width='1' height='1' fill='black'/%3E%3C/svg%3E") 10 0, pointer; }
+  body.aero, body.aero #scene { cursor:var(--arrow); }
+  body.aero button, body.aero .file, body.aero #scene.over { cursor:var(--hand) !important; }
+  #picker { position:fixed; z-index:3; left:50%; bottom:10px; translate:-50% 0; display:flex; gap:2px; padding:4px; border-radius:999px; background:#0009; backdrop-filter:blur(6px); white-space:nowrap; }
+  #picker button, body #picker button:not(.side):not(#leave) { border:0; border-radius:999px; padding:6px clamp(9px,2.6vw,16px); background:none; color:#fff; font:14px system-ui, sans-serif; -webkit-text-stroke:0; }
+  #picker button[aria-current], body #picker button[aria-current]:not(.side):not(#leave) { background:#fff; color:#1a1a1a; }
+  #fade { position:fixed; z-index:1; inset:0; width:100%; height:100%; pointer-events:none; }
+  button.side, body.sketch button.side { position:fixed; z-index:2; top:0; width:clamp(20px,3vw,44px); height:100%; padding:0; border:0; border-radius:0; opacity:.4; transition:opacity .3s; }
+  button.side:hover, button.side:focus-visible { opacity:1; }
+  button#next, body.sketch button#next, body.aero button#next { right:0; background:linear-gradient(to left, #ffffff, #ffffff33 40%, transparent); }
+  button#prev, body.sketch button#prev { left:0; background:linear-gradient(to right, #1a100c, #1a100c66 35%, transparent); }
+  /* next door the wall is white, so the way on to the computer needs a grey wash */
+  body.sketch button.side#next { background:linear-gradient(to left, #777, #77777755 45%, transparent); }
+  body.sketch { color:#232323; font-family:"Caveat Brush", cursive; }
+  body.sketch::after { display:none; }
+  body.sketch .panel { background:#ffffff; border:2px solid #232323; border-radius:18px 6px 16px 8px; }
+  body.sketch button { font-family:"Caveat Brush", cursive; color:#232323; -webkit-text-stroke:0; background:#ffffff; border:2px solid #232323; border-radius:16px 6px 18px 8px; }
+  body.sketch button.primary { background:#ffb3a7; }
+  /* the Christmas booth: pine panel, berry buttons */
+  body.xmas .panel { background:#0f2f22ee; border:1px solid #fff4dc88; }
+  body.xmas button:not(.side):not(#leave) { color:#fff4dc; border-color:#fff4dc88; }
+  body.xmas button.primary:not(.side):not(#leave) { background:#b3121f; color:#fff4dc; -webkit-text-stroke:.5px #fff4dc; }
+  /* the computer booth: glass buttons */
+  body.aero { color:#0a3d66; font-family:"Segoe UI", "Open Sans", sans-serif; }
+  body.aero::after { display:none; }
+  body.aero button#prev { background:linear-gradient(to right, #ffffff, #ffffff33 40%, transparent); }
+  body.aero .panel { background:linear-gradient(#f8fdffee, #d3ecfbee); border:2px solid #2a86c8; border-radius:14px; box-shadow:0 8px 28px #0a3d6655; }
+  body.aero button:not(.side):not(#leave) { font-family:"Segoe UI", "Open Sans", sans-serif; font-weight:600; font-size:19px; color:#0a3d66; -webkit-text-stroke:0; border:1px solid #2a86c8; border-radius:999px; background:linear-gradient(#fff 0%, #e2f4ff 48%, #b5e0fb 52%, #d8f1ff 100%); }
+  body.aero button.primary:not(.side):not(#leave) { background:linear-gradient(#d6eeff 0%, #a6d6fb 48%, #70bcf2 52%, #94cef8 100%); text-shadow:none; }
+  body.aero button#leave { background:repeating-linear-gradient(90deg, #bff0ff 0, #38b6ea 7px, #1286d0 11px); box-shadow:-6px 0 14px #0a3d6655; }
+  #bill { position:fixed; z-index:3; left:50%; top:50%; translate:-50% -50%; width:min(90vw,560px); touch-action:none; cursor:crosshair; }
+  /* the curtain's edge, for tall screens where the real one is out of sight from the seat */
+  button#leave, body.sketch button#leave { position:fixed; z-index:2; right:0; top:0; width:22px; height:100%; padding:0; border:0; border-radius:0;
+    background:repeating-linear-gradient(90deg, #6d0a10 0, #b3151f 6px, #6d0a10 11px); box-shadow:-6px 0 14px #0007; }
+  body.sketch button#leave { background:repeating-linear-gradient(90deg, #ffb3a7 0, #ffb3a7 8px, #e4572e 8px, #e4572e 11px); border-left:3px solid #232323; box-shadow:none; }
+  @media (prefers-reduced-motion:reduce) { #flash.go { animation-duration:.15s; } }
+</style>
+<script src="wood.js"></script>
+<script src="aero-bg.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="3D vintage photobooth"></canvas>
+<div id="flash"></div>
+<canvas id="bill" width="600" height="280" aria-label="Trace the dollar sign to pay" hidden></canvas>
+<nav id="keys" aria-label="Booth screen"></nav>
+<canvas id="fade" aria-hidden="true" hidden></canvas>
+<button class="side" id="next" aria-label="Next booth" hidden></button>
+<button class="side" id="prev" aria-label="Previous booth" hidden></button>
+<button id="leave" aria-label="Leave the booth" hidden></button>
+<input type="file" id="files" accept="image/*" multiple tabindex="-1">
+
+<nav id="picker" aria-label="Choose a booth" hidden>
+  <button data-booth="xmas">Christmas</button>
+  <button data-booth="classic">Vintage</button>
+  <button data-booth="sketch">Doodle</button>
+  <button data-booth="aero">Aero</button>
+</nav>
+<div class="panel" id="done" hidden>
+  <p id="printMsg" role="status"></p>
+  <div class="row" id="doneButtons">
+    <button class="primary" id="save">Save</button>
+    <button id="share">Share</button>
+    <button id="again">Retake</button>
+  </div>
+</div>
+
+<video id="video" autoplay playsinline muted hidden></video>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+const $ = id => document.getElementById(id);
+const video = $('video'), canvas = $('scene');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let pan = 0;   // sideways camera offset while changing booths
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- renderer ---------- */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1a100c');
+scene.fog = new THREE.Fog('#1a100c', 6, 14);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+scene.environmentIntensity = .25;
+const camera = new THREE.PerspectiveCamera(45, 1, .05, 40);
+
+/* ---------- procedural textures ---------- */
+function paint(w, h, fn, repeat = [1, 1], color = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  fn(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...repeat);
+  t.anisotropy = 8;
+  if (color) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function speckle(x, w, h, n, alpha) {
+  for (let i = 0; i < n; i++) {
+    x.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,235,200'},${Math.random() * alpha})`;
+    x.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+  }
+}
+// tiling value noise
+function noise(x, y, px, py) {
+  const h = (i, j) => { const n = Math.sin((i % px) * 127.1 + (j % py) * 311.7) * 43758.5453; return n - Math.floor(n); };
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
+}
+function pixels(x, size, fn) {
+  const img = x.createImageData(size, size);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) img.data.set([...fn(i / size, j / size), 255], (j * size + i) * 4);
+  x.putImageData(img, 0, 0);
+}
+// walnut from wood.js; the same image gives the grain its relief
+const woodImage = new Image(); woodImage.src = window.WOOD; await woodImage.decode();
+const drawWood = x => x.drawImage(woodImage, 0, 0, 1024, 1024);
+const woodTex = paint(1024, 1024, drawWood);
+const woodRelief = paint(1024, 1024, drawWood, [1, 1], false);
+// cloth: warp and weft threads of uneven thickness
+const weave = (u, v) => noise(u * 190, v * 7, 190, 7) * .5 + noise(u * 7, v * 190, 7, 190) * .5;
+const velvetTex = paint(512, 512, x => pixels(x, 512, (u, v) => {
+  const k = .78 + weave(u, v) * .22 + noise(u * 120, v * 16, 120, 16) * .2 + noise(u * 9, v * 9, 9, 9) * .16 + (Math.random() - .5) * .26;
+  return [132 * k, 10 * k, 19 * k];
+}), [2, 3]);
+const velvetRelief = paint(512, 512, x => pixels(x, 512, (u, v) => {
+  const h = weave(u, v) * 110 + Math.random() * 140;
+  return [h, h, h];
+}), [2, 3], false);
+const tileTex = paint(512, 512, (x) => {
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    x.fillStyle = (i + j) % 2 ? '#1c1714' : '#b9a98b';
+    x.fillRect(i * 128, j * 128, 128, 128);
+  }
+  speckle(x, 512, 512, 12000, .35);
+}, [7, 7]);
+const plasterTex = paint(512, 512, (x, w, h) => {
+  x.fillStyle = '#35443a'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 500; i++) {
+    x.fillStyle = `rgba(${Math.random() < .5 ? '10,16,10' : '130,140,110'},.05)`;
+    x.beginPath(); x.arc(Math.random() * w, Math.random() * h, Math.random() * 45, 0, 7); x.fill();
+  }
+  speckle(x, w, h, 9000, .2);
+}, [4, 2]);
+const wood = new THREE.MeshPhysicalMaterial({ map: woodTex, bumpMap: woodRelief, bumpScale: 1.4, roughness: .58, clearcoat: .28, clearcoatRoughness: .4, envMapIntensity: 1.2 });
+const brass = new THREE.MeshStandardMaterial({ color: '#3b342d', metalness: .6, roughness: .55 });
+const velvet = new THREE.MeshPhysicalMaterial({ map: velvetTex, bumpMap: velvetRelief, bumpScale: 1.6, roughness: 1, sheen: .7, sheenColor: '#ff5148', sheenRoughness: .62, side: THREE.DoubleSide });
+const drapery = velvet.clone(); drapery.vertexColors = true;   // folds carry their own shadow
+const dark = new THREE.MeshStandardMaterial({ color: '#0d0907', roughness: .6 });
+
+function add(mesh, x, y, z, parent = scene) {
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function box(w, h, d, mat, x, y, z, parent) {
+  const geo = new RoundedBoxGeometry(w, h, d, 3, Math.min(.015, w / 3, h / 3, d / 3));
+  const { position: at, normal: n, uv } = geo.attributes, flat = w > h * 2.5;   // long rails run their grain sideways
+  for (let i = 0; i < uv.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    const a = ax > ay && ax > az ? at.getZ(i) : at.getX(i), b = ay > ax && ay > az ? at.getZ(i) : at.getY(i);
+    uv.setXY(i, (flat ? b : a) / 1.2 + x * .37, (flat ? a : b) / 1.2 + y * .21);
+  }
+  const mesh = add(new THREE.Mesh(geo, mat), x, y, z, parent);
+  mesh.userData.size = [w, h, d];
+  return mesh;
+}
+const cyl = (r, h, mat, x, y, z, p) => add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), mat), x, y, z, p);
+const DISPLAY = '"Great Vibes"';
+function label(text, w, h, { font = DISPLAY, size = 100, color = '#f3e6cc', bg = '#3b0d0f' } = {}) {
+  const pw = 1024, ph = Math.round(1024 * h / w);
+  const tex = paint(pw, ph, x => {
+    x.fillStyle = bg; x.fillRect(0, 0, pw, ph);
+    x.fillStyle = color;
+    // script swashes reach past the nominal text box, so fit by the inked outline
+    x.font = `${size}px ${font}, serif`;
+    let m = x.measureText(text);
+    const k = Math.min(1, pw * .86 / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight), ph * .74 / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+    x.font = `${size * k}px ${font}, serif`;
+    m = x.measureText(text);
+    x.fillText(text, pw / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, ph / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+    speckle(x, pw, ph, 5000, .3);
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .7 }));
+  Object.assign(mesh.userData, { text, size, dim: [w, h] });
+  return mesh;
+}
+
+/* ---------- room ---------- */
+await Promise.all([document.fonts.load('100px "Great Vibes"'), document.fonts.load('40px "Libre Caslon Text"'), document.fonts.load('40px "Caveat Brush"')]).catch(() => {});
+const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: tileTex, roughness: .35 })), 0, 0, 0);
+floor.rotation.x = -Math.PI / 2;
+// fills whatever shows under the floor while a room slides, so no band of background peeks through
+const under = add(new THREE.Mesh(new THREE.PlaneGeometry(14, 40), new THREE.MeshBasicMaterial({ color: '#1a100c', fog: false })), 0, -20, -1.7);
+under.name = 'under';
+const wall = add(new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.MeshStandardMaterial({ map: plasterTex, roughness: .95 })), 0, 3.5, -1.6);
+box(14, .9, .05, new THREE.MeshStandardMaterial({ map: woodTex, roughness: .6, color: '#8a7466' }), 0, .45, -1.57);
+box(14, .05, .08, brass, 0, .93, -1.55);
+
+/* ---------- booth: curtain bay on the left, machine cabinet on the right ---------- */
+// everything that belongs to one room slides together
+const set = new THREE.Group();
+set.add(...scene.children.filter(o => o.isMesh)); scene.add(set);
+const booth = new THREE.Group(); set.add(booth);
+box(2.3, .08, 1.5, wood, 0, .04, 0, booth);
+box(2.2, 2.3, .07, wood, 0, 1.2, -.7, booth);           // back
+box(.07, 2.3, 1.4, wood, -1.1, 1.2, 0, booth);          // left side
+box(.85, 2.3, 1.4, wood, .675, 1.2, 0, booth);          // machine cabinet
+box(2.3, .1, 1.5, wood, 0, 2.38, 0, booth);             // roof
+box(2.34, .03, 1.54, brass, 0, 2.32, 0, booth);
+box(2.3, .3, .1, wood, 0, 2.55, .68, booth);            // marquee
+add(label('The Red Curtain', 1.9, .23, { size: 128 }), 0, 2.55, .735, booth);
+for (const x of [-1.11, .25, 1.11]) cyl(.022, 2.28, brass, x, 1.2, .71, booth);
+const rod = cyl(.016, 1.36, brass, -.43, 2.12, .66, booth); rod.rotation.z = Math.PI / 2;
+box(1.32, .17, .05, wood, -.43, 2.23, .69, booth);
+add(label('Photographs · 4 Poses', 1.1, .12, { size: 92 }), -.43, 2.23, .72, booth);
+
+// cabinet front: sample display, coin plate, print slot
+box(.6, .66, .03, brass, .675, 1.72, .71, booth);
+const LAYOUTS = {
+  strip: { cols: 1, w: 600, h: 1860, cw: 540, ch: 405, paper: .22 },
+  grid: { cols: 2, w: 1200, h: 1800, cw: 560, ch: 790, paper: .3 },   // 4 x 6
+};
+// one aged studio portrait, painted with soft edges
+function portrait(x, px, py, w, h, seed) {
+  const r = n => { const v = Math.sin(seed * 91.7 + n * 47.3) * 43758.5453; return v - Math.floor(v); };
+  x.save(); x.beginPath(); x.rect(px, py, w, h); x.clip();
+  const back = x.createRadialGradient(px + w * (.3 + r(1) * .4), py + h * .3, 4, px + w / 2, py + h / 2, w);
+  back.addColorStop(0, `hsl(34 24% ${52 + r(2) * 20}%)`); back.addColorStop(1, `hsl(26 34% ${14 + r(3) * 14}%)`);
+  x.fillStyle = back; x.fillRect(px, py, w, h);
+  const people = r(4) > .7 ? [-.19, .19] : [(r(5) - .5) * .14];
+  people.forEach((off, i) => {
+    const k = people.length > 1 ? .8 : 1, cx = px + w * (.5 + off), cy = py + h * (.42 + r(6 + i) * .08), head = w * .17 * k;
+    const blob = (dx, dy, rx, ry, color, soft = 2) => { x.filter = `blur(${soft}px)`; x.fillStyle = color; x.beginPath(); x.ellipse(cx + dx * head, cy + dy * head, rx * head, ry * head, 0, 0, 7); x.fill(); };
+    const hair = `hsl(22 36% ${9 + r(8 + i) * 26}%)`, long = r(10 + i) > .5;
+    if (long) blob(0, .35, 1.35, 1.65, hair, 3);
+    blob(0, 3.1, 2.5, 1.9, `hsl(24 22% ${10 + r(12 + i) * 40}%)`);
+    blob(0, 1.45, .42, .7, '#a98566');
+    blob(0, 1.9, .75, .45, '#e6d8bd');
+    blob(0, 0, .95, 1.18, '#cfae8c');
+    blob(.38, .1, .55, 1, '#7d5c4466', 4);
+    blob(-.36, -.08, .15, .08, '#3a2416', 1); blob(.36, -.08, .15, .08, '#3a2416', 1);
+    blob(.04, .25, .1, .24, '#8a654a77'); blob(0, .65, .3, .09, '#6e3f30', 1);
+    blob(0, -.85, 1.06, .52, hair);
+    if (r(14 + i) > .66) { blob(0, -1.05, 1.7, .24, '#1d120b', 1); blob(0, -1.45, .95, .6, '#261810', 1); }
+  });
+  x.filter = 'none';
+  speckle(x, px + w, py + h, w * h / 12, .3);
+  x.restore();
+}
+// the same two formats the booth prints, in the same proportions: a 1 x 4 strip or a 2 x 2 on 4 x 6
+function print(seed, format) {
+  const { cols, w, h, cw, ch } = LAYOUTS[format], k = format === 'strip' ? 1 / 3 : 1 / 4;
+  return paint(w * k, h * k, x => {
+    x.fillStyle = ['#efe6d0', '#e6d9bb', '#f2ecdd', '#1b1512', '#efe6d0'][seed % 5]; x.fillRect(0, 0, w * k, h * k);
+    for (let i = 0; i < 4; i++)
+      portrait(x, (30 + (i % cols) * (cw + 20)) * k, (30 + Math.floor(i / cols) * (ch + 20)) * k, cw * k, ch * k, seed * 7 + i);
+    x.fillStyle = '#8a5a2233';
+    x.beginPath(); x.arc((seed * 83) % (w * k), (seed * 131) % (h * k), 26, 0, 7); x.fill();
+    speckle(x, w * k, h * k, 1400, .25);
+  });
+}
+add(new THREE.Mesh(new THREE.PlaneGeometry(.55, .61), new THREE.MeshStandardMaterial({ color: '#1b120d', roughness: 1 })), .675, 1.72, .7265, booth);
+// [format, x, y, tilt] inside the case; later entries lie on top
+const G = 'grid', S = 'strip';
+[[S, -.21, .13, .09], [G, -.09, .18, -.08], [G, .05, .19, .11], [S, .2, .14, -.12],
+ [G, -.18, -.02, -.13], [S, -.055, .045, .06], [G, .09, .05, -.05], [S, .215, -.04, .1],
+ [G, -.17, -.185, .07], [S, -.085, -.12, -.17], [G, .025, -.09, .14], [G, .165, -.18, -.1],
+ [S, .09, -.135, .2], [G, -.045, -.2, -.04], [S, -.215, -.1, .15], [G, .01, .09, -.18],
+].forEach(([format, dx, dy, tilt], i) => {
+  const map = print(i + 3, format), w = format === 'strip' ? .08 : .125, h = w * map.image.height / map.image.width, z = .729 + i * .001;
+  const photo = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: .42 })), .675 + dx, 1.72 + dy, z, booth);
+  photo.rotation.z = tilt; photo.userData.keep = [i + 3, format];
+  add(new THREE.Mesh(new THREE.SphereGeometry(.0055, 10, 8), brass), .675 + dx - Math.sin(tilt) * h * .43, 1.72 + dy + Math.cos(tilt) * h * .43, z + .004, booth);
+});
+
+box(.6, .2, .02, brass, .675, 1.29, .71, booth);
+add(label('4 Euros · 4 Poses', .54, .15, { size: 120, bg: '#20150c' }), .675, 1.29, .722, booth);
+const SLOT_Y = 1.08;
+const slotPlate = box(.4, .09, .03, brass, .675, SLOT_Y, .71, booth);
+const slotCut = box(.32, .018, .012, dark, .675, SLOT_Y - .012, .728, booth);
+const lamp = add(new THREE.Mesh(new THREE.SphereGeometry(.018, 16, 12), new THREE.MeshStandardMaterial({ color: '#511', emissive: '#f22', emissiveIntensity: 0 })), .91, SLOT_Y, .73, booth);
+box(.64, .32, .03, wood, .675, .3, .71, booth);
+add(label('Thank You', .46, .11, { size: 140, bg: '#20150c' }), .675, .3, .728, booth);
+
+// a long wooden bench, running across the booth
+box(.32, .06, .9, wood, -.75, .52, 0, booth);
+for (const z of [-.38, .38]) box(.28, .41, .05, wood, -.75, .285, z, booth);
+
+// inside wall facing the sitter (the cabinet's left face)
+const panel = new THREE.Group(); panel.position.set(.245, 0, 0); panel.rotation.y = -Math.PI / 2; booth.add(panel);
+let bezel;
+// a plain matte bezel
+bezel = box(.7, .54, .03, new THREE.MeshStandardMaterial({ color: '#0b0a09', roughness: .85, envMapIntensity: .3 }), 0, 1.4, .005, panel);
+// only next door is the inside wall decorated
+const decor = add(new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.3), new THREE.MeshBasicMaterial({ visible: false })), 0, 1.2, .001, panel);
+const backDecor = add(new THREE.Mesh(new THREE.PlaneGeometry(1.31, 2.26), decor.material.clone()), -.41, 1.2, -.664, booth);
+for (const m of [decor, backDecor]) { m.castShadow = m.receiveShadow = false; m.raycast = () => {}; }
+const screenMat = new THREE.MeshBasicMaterial({ color: '#111', toneMapped: false });
+const screen = add(new THREE.Mesh(new THREE.PlaneGeometry(.64, .48), screenMat), 0, 1.4, .022, panel);
+screen.castShadow = false;
+add(label('Look Here', .36, .07, { size: 140 }), 0, 1.79, .012, panel);
+const lens = cyl(.025, .03, dark, 0, 1.712, .015, panel); lens.rotation.x = Math.PI / 2;
+const lensRing = add(new THREE.Mesh(new THREE.TorusGeometry(.029, .006, 12, 32), brass), 0, 1.712, .032, panel);
+
+/* ---------- card reader, under the screen ---------- */
+const reader = new THREE.Group(); reader.position.set(0, .82, 0); panel.add(reader);
+box(.22, .15, .02, brass, 0, 0, .01, reader);
+box(.19, .12, .03, dark, 0, 0, .025, reader);
+box(.09, .012, .006, new THREE.MeshStandardMaterial({ color: '#000', metalness: .8, roughness: .3 }), 0, -.012, .042, reader);
+add(label('Card', .09, .028, { size: 230, bg: '#20150c' }), -.025, .032, .042, reader);
+const led = add(new THREE.Mesh(new THREE.SphereGeometry(.007, 12, 8), new THREE.MeshBasicMaterial({ color: '#ff4030', toneMapped: false })), .06, .032, .042, reader);
+const outline = new THREE.Group(); reader.add(outline);
+const white = new THREE.MeshBasicMaterial({ color: '#fff', toneMapped: false });
+for (const [w, h, x, y] of [[.25, .006, 0, .092], [.25, .006, 0, -.092], [.006, .19, .122, 0], [.006, .19, -.122, 0]])
+  outline.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), white));
+outline.children.forEach((m, i) => m.position.set(...[[0, .092], [0, -.092], [.122, 0], [-.122, 0]][i], .045));
+outline.visible = false;
+// next door the whole reader is one pen drawing of a money slot
+const drawnSlot = add(new THREE.Mesh(new THREE.PlaneGeometry(.26, .2), new THREE.MeshBasicMaterial({ visible: false })), 0, 0, .043, reader);
+drawnSlot.castShadow = drawnSlot.receiveShadow = false;
+const card = box(.056, .004, .086, new THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: .6 }), 0, -.012, .2, reader);
+box(.014, .002, .012, new THREE.MeshStandardMaterial({ color: '#e8e4da', metalness: 1, roughness: .25 }), -.012, .003, -.025, card);   // at the leading end, so it goes into the reader
+card.visible = false;
+
+/* ---------- curtain ---------- */
+const CW = 1.3, CH = 1.82, CL = -1.08;
+const curtainGeo = new THREE.PlaneGeometry(CW, CH, 150, 70);
+const base = curtainGeo.attributes.position.array.slice();
+curtainGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(curtainGeo.attributes.position.count * 3), 3));
+const curtain = add(new THREE.Mesh(curtainGeo, drapery), CL, 2.11 - CH / 2, .66, booth);
+const rings = Array.from({ length: 11 }, () => add(new THREE.Mesh(new THREE.TorusGeometry(.026, .006, 8, 20), brass), 0, 2.115, .66, booth));
+rings.forEach(r => r.rotation.y = Math.PI / 2);
+let openness = 0;
+function shapeCurtain(t) {
+  const p = curtainGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = base[i * 3] / CW + .5, v = base[i * 3 + 1] / CH + .5, low = 1 - v;
+    const squeeze = 1 - openness * (.84 - .2 * low * low);
+    const wave = Math.sin(u * 58 + Math.sin(u * 11) * 1.6 + Math.sin(v * 3) * .5);
+    const pleat = Math.sign(wave) * Math.abs(wave) ** .75;
+    const fold = pleat * (.034 + .02 * low + .022 * openness) + Math.sin(u * 19 + 1.7) * .014 * low;
+    const crease = (noise(u * 11 + v * 3, v * 17, 64, 64) - .5) * .022 + (noise(u * 26, v * 34, 64, 64) - .5) * .008;
+    const hem = v < .06 ? (v > .045 ? .55 : .82) : 1;
+    const shade = (.3 + .7 * ((pleat + 1) / 2) ** 1.3 + crease * 5) * hem;
+    curtainGeo.attributes.color.setXYZ(i, shade, shade, shade);
+    const sway = still ? 0 : Math.sin(t * 1.1 + u * 7) * .008 * low;
+    p.setXYZ(i, u * CW * squeeze, base[i * 3 + 1] + Math.sin(u * 58) * .008 * (v < .02), fold + sway + crease);
+  }
+  p.needsUpdate = curtainGeo.attributes.color.needsUpdate = true;
+  curtainGeo.computeVertexNormals();
+  rings.forEach((r, i) => r.position.x = CL + .02 + (i / 10) * (CW - .04) * (1 - openness * .84));
+}
+
+// white edge that lights up around the curtain when it can be clicked
+const invite = new THREE.Group(); booth.add(invite);
+const inviteMats = [[.008, .95], [.03, .22]].map(([t, strength]) => {
+  const mat = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  mat.userData.strength = strength;
+  for (const [w, h, x, y] of [[1.33, t, -.43, 2.1], [1.33, t, -.43, .28], [t, 1.82, -1.09, 1.19], [t, 1.82, .23, 1.19]])
+    add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat), x, y, .752, invite).castShadow = false;
+  return mat;
+});
+const touchOnly = matchMedia('(hover: none)').matches;   // no hover there, so breathe softly instead
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight('#ffe4c0', '#1c100a', .45));
+const key = new THREE.SpotLight('#ffd8a0', 38, 12, .75, .7);
+key.position.set(1.8, 3.6, 3.2); key.target.position.set(0, 1, 0);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004;
+scene.add(key, key.target);
+const marquee = new THREE.PointLight('#ffae52', 2.2, 3.5); marquee.position.set(-.2, 2.75, 1.05); scene.add(marquee);
+const inner = new THREE.PointLight('#ffcf9a', 1.6, 3); inner.position.set(-.45, 2.05, .1); scene.add(inner);
+// low side light that rakes across the pleats and the grain
+const rake = new THREE.PointLight('#ffd2b0', 2.6, 5); rake.position.set(-2.1, 1.7, 1.8); scene.add(rake);
+const rim = new THREE.PointLight('#c8402c', 6, 7); rim.position.set(-2.6, 2, .8); scene.add(rim);
+
+/* ---------- camera rig ---------- */
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const VIEWS = {
+  outside: [V(.5, 1.65, 4.7), V(0, 1.38, 0)],
+  door: [V(-.45, 1.45, 1.75), V(-.45, 1.3, 0)],
+  seat: [V(-.62, 1.38, 0), V(.25, 1.44, 0)],
+  card: [V(-.34, 1.16, 0), V(.22, .83, 0)],
+  slot: [V(.75, 1.02, 2.05), V(.675, .76, .72)],
+};
+// the whole computer is shifted so the monitor stands dead centre, and every view faces it straight on
+const AERO_X = .4;
+const AERO_VIEWS = {
+  outside: [V(0, 1.55, 4.9), V(0, 1.3, 0)],
+  door: [V(0, 1.65, 2.6), V(0, 1.62, .3)],
+  seat: [V(0, 1.65, 1.6), V(0, 1.65, .34)],
+  card: [V(0, 1.75, 2.3), V(0, .62, .45)],
+  slot: [V(.675 + AERO_X, 1.02, 2.05), V(.675 + AERO_X, .76, .72)],
+};
+let view = 'outside', flatness = 0;   // 0 = the 3D room, 1 = the flat drawing next door
+const pos = VIEWS.outside[0].clone(), aim = VIEWS.outside[1].clone(), look = { x: 0, y: 0 };
+function viewOf(name) {
+  const [p, a] = ((T.aero && AERO_VIEWS[name]) || VIEWS[name]).map(v => v.clone());
+  if (T.xmas && name === 'outside') { p.set(.5, 1.75, 5.25); a.set(0, 1.5, 0); }   // room for the wreath, tree and snowman
+  // at the computer, stand as close as still shows the whole monitor picture
+  if (T.aero && name === 'seat') p.z = a.z + Math.max(.6, .68 / camera.aspect) / Math.tan(THREE.MathUtils.degToRad(camera.userData.inFov / 2));
+  // narrow screens: step back outdoors so the booth still fits
+  if (name !== 'card') p.y += (a.y - p.y) * flatness;
+  if (name !== 'card' && name !== 'seat') p.x += (a.x - p.x) * flatness;
+  if (camera.aspect < 1 && name === 'outside') p.x = a.x;
+  if (name === 'outside' || name === 'slot') p.sub(a).multiplyScalar(Math.max(1, (name === 'slot' ? .8 : .73) / camera.aspect)).add(a);
+  return [p, a];
+}
+const tweens = new Set();
+function tween(ms, step) {
+  return new Promise(done => tweens.add({ start: performance.now(), ms: still ? 1 : ms, step, done }));
+}
+const ease = k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+function fly(name, ms) {
+  const p0 = pos.clone(), a0 = aim.clone();
+  view = 'moving';
+  return tween(ms, k => {
+    const [p, a] = viewOf(name);
+    pos.lerpVectors(p0, p, ease(k)); aim.lerpVectors(a0, a, ease(k));
+  }).then(() => { view = name; });
+}
+const drape = (to, ms) => { if (T.aero) return Promise.resolve();   // no curtain on a computer
+  const from = openness; return tween(ms, k => openness = from + (to - from) * ease(k)); };
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  // inside, keep the screen and its brass frame visible on portrait phones
+  camera.userData.inFov = Math.max(49, 2 * Math.atan(.43 / camera.aspect) * 180 / Math.PI);
+}
+addEventListener('resize', resize); resize();
+
+function frame(now) {
+  for (const tw of tweens) {
+    const k = Math.min(1, (now - tw.start) / tw.ms);
+    tw.step(Math.max(0, k));
+    if (k === 1) { tweens.delete(tw); tw.done(); }
+  }
+  if (view !== 'moving') {
+    const [p, a] = viewOf(view); pos.copy(p); aim.copy(a);
+  }
+  camera.position.copy(pos);
+  const a = aim.clone();
+  // inside, the view is fixed: only the street view outdoors follows the pointer
+  if (!still && view === 'outside') camera.position.x += look.x * .35 * (1 - flatness);
+  camera.position.x += pan; a.x += pan;
+  camera.lookAt(a);
+  const fov = view === 'seat' || view === 'card' ? camera.userData.inFov : 45;
+  camera.userData.fov = (camera.userData.fov ?? fov) + (fov - (camera.userData.fov ?? fov)) * .08;
+  // flat look: step far back and zoom in by the same amount, which takes the perspective away
+  const zoom = 1 + 7 * flatness, reach = camera.position.distanceTo(a);
+  camera.position.sub(a).multiplyScalar(zoom).add(a);
+  camera.lookAt(a);
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.userData.fov) / 2) / zoom));
+  camera.near = Math.max(.05, reach * (zoom - 1) - (view === 'outside' ? 3 : 0)); camera.far = 40 + reach * zoom;   // keeps out what stood behind the old eye
+  // on tall screens the panel covers the lower part, so lift the subject
+  const lift = view === 'slot' && camera.aspect < 1.2 ? $('done').offsetHeight * .45 : 0;
+  camera.userData.lift = (camera.userData.lift || 0) + (lift - (camera.userData.lift || 0)) * .1;
+  camera.setViewOffset(innerWidth, innerHeight, 0, camera.userData.lift, innerWidth, innerHeight);
+  shapeCurtain(now / 1000);
+  backDecor.visible = openness > 0;   // once seated it is edge-on and reads as smudges
+  const blink = current === 'card' && !busy && (still || Math.floor(now / 380) % 2 === 0);
+  outline.visible = blink && !T.doodles && !T.aero;
+  if (diskLine) diskLine.visible = blink && !!T.aero;
+  if (!still) twinkles.forEach((o, i) => o.scale.setScalar(.65 + .45 * Math.abs(Math.sin(now / 420 + i * 2.1))));
+  if (!still) drifting.forEach(([o, y], i) => o.position.y = y + .05 * Math.sin(now / 1300 + i * 1.7));
+  if (!still && snowfall) {
+    const p = snowfall.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i) - .0025 - (i % 5) * .0006; p.setY(i, y < 0 ? y + 3.6 : y); p.setX(i, p.getX(i) + .0012 * Math.sin(now / 900 + i)); }
+    p.needsUpdate = true;
+  }
+  const glow = view !== 'outside' || busy ? 0 : hover === 'enter' ? 1 : touchOnly ? .45 + .25 * Math.sin(now / 500) : 0;
+  for (const m of inviteMats) m.opacity += (glow * m.userData.strength - m.opacity) * .18;
+  invite.visible = inviteMats[0].opacity > .01;
+  $('leave').hidden = view !== 'seat' || busy || camera.aspect >= 1 || !!T.aero;
+  $('next').hidden = view !== 'outside' || busy || active === ORDER.at(-1);
+  $('prev').hidden = view !== 'outside' || busy || active === ORDER[0];
+  $('picker').hidden = view !== 'outside';
+  drawScreen(now); uiTex.needsUpdate = true;
+  scene.fog.near = Math.max(6, camera.position.distanceTo(aim) + 1.5); scene.fog.far = scene.fog.near + 8;
+  renderer.render(scene, camera);
+}
+
+/* ---------- sound: the two recordings in this folder ---------- */
+const shutterSound = new Audio('screenshot-shutter-tick.v10.mp3');
+const printSound = new Audio('photo-booth-print-delivery-whir.mp3');
+shutterSound.preload = printSound.preload = 'auto';
+printSound.loop = true;
+function play(sound, from = 0) { sound.currentTime = from; sound.play().catch(() => {}); }
+
+/* ---------- photos ---------- */
+const TONES = {
+  sepia: { name: 'Sepia', f: (r, g, b) => { const v = r * .3 + g * .59 + b * .11; return [v * 1.07 + 18, v * .95 + 10, v * .76 + 8]; } },
+  mono: { name: 'Mono', f: (r, g, b) => { const v = (r * .3 + g * .59 + b * .11 - 128) * 1.18 + 132; return [v, v, v]; } },
+  color: { name: 'Color', f: (r, g, b) => [r * .94 + 18, g * .92 + 12, b * .84 + 14] },
+};
+const choice = { layout: 'strip', frame: 'ivory', tone: 'sepia', backdrop: 'meadow' };
+let shots = [], printCanvas;
+
+function crop(src, sw, sh, mirror, W = LAYOUTS[choice.layout].cw, H = LAYOUTS[choice.layout].ch) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), s = Math.max(W / sw, H / sh);
+  if (mirror) { x.translate(W, 0); x.scale(-1, 1); }
+  x.drawImage(src, (W - sw * s) / 2, (H - sh * s) / 2, sw * s, sh * s);
+  return c;
+}
+// at the computer everyone is cut out and set under the bubble sky of the backdrop picture
+function cutOut(shot) {   // the person alone, or null if nobody is there
+  const W = shot.width, H = shot.height, found = partFinder.segment(shot), m = found.categoryMask;
+  const kinds = m.getAsUint8Array(), alpha = new ImageData(m.width, m.height);
+  let someone = 0;
+  for (let i = 0; i < kinds.length; i++) if (kinds[i]) alpha.data[i * 4 + 3] = 255, someone++;
+  found.close();
+  if (someone < kinds.length * .02) return null;
+  const small = document.createElement('canvas'); small.width = alpha.width; small.height = alpha.height;
+  small.getContext('2d').putImageData(alpha, 0, 0);
+  const person = document.createElement('canvas'); person.width = W; person.height = H;
+  const p = person.getContext('2d');
+  p.filter = `blur(${W / 300}px)`; p.drawImage(small, 0, 0, W, H); p.filter = 'none';   // soft edge
+  p.globalCompositeOperation = 'source-in'; p.drawImage(shot, 0, 0, W, H);
+  return person;
+}
+const skyImage = new Image(); skyImage.src = window.AERO_SKY;
+const BACKDROPS = { meadow: 'Meadow', bubbles: 'Bubbles', real: 'Real' };
+function onBackdrop(shot) {
+  if (choice.backdrop === 'real' || !shot.person) return shot;
+  const W = shot.width, H = shot.height, out = document.createElement('canvas'); out.width = W; out.height = H;
+  const o = out.getContext('2d'), image = choice.backdrop === 'bubbles' ? skyImage : backdropImage;
+  {   // cover the frame; the meadow is tall, so keep to its sky
+    const k = Math.max(W / image.width, H / image.height);
+    o.drawImage(image, (W - image.width * k) / 2, (H - image.height * k) * (image === backdropImage ? .12 : .5), image.width * k, image.height * k);
+  }
+  o.drawImage(shot.person, 0, 0);
+  return out;
+}
+function develop(shot) {
+  if (T.doodles) return shot.drawing ||= sketchPhoto(shot);
+  if (T.aero && partFinder && shot.person === undefined) shot.person = cutOut(shot);
+  const source = T.aero ? onBackdrop(shot) : shot;
+  const W = shot.width, H = shot.height, c = crop(source, W, H, false, W, H), x = c.getContext('2d'), img = x.getImageData(0, 0, W, H), d = img.data;
+  const f = T.aero && choice.tone === 'color' ? (r, g, b) => [r, g, b] : TONES[choice.tone].f;   // true colours at the computer
+  for (let i = 0; i < d.length; i += 4) {
+    const [r, g, b] = f(d[i], d[i + 1], d[i + 2]), grain = (Math.random() - .5) * 26;
+    d[i] = r + grain; d[i + 1] = g + grain; d[i + 2] = b + grain;
+  }
+  x.putImageData(img, 0, 0);
+  const v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .65);
+  v.addColorStop(0, '#0000'); v.addColorStop(1, T.doodles ? '#00000066' : '#1a0d0488');
+  x.fillStyle = v; if (!T.aero) x.fillRect(0, 0, W, H);
+  return c;
+}
+function makePrint() {
+  const { cols, w, h, cw, ch } = LAYOUTS[choice.layout], { bg, ink } = T.frames[choice.frame];
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, w, h);
+  const { window: framed } = T.frames[choice.frame], top = framed ? 52 : 30;   // room for a title bar
+  if (framed) {   // the whole print is one window
+    x.strokeStyle = '#1765c0'; x.lineWidth = 16; x.strokeRect(8, 8, w - 16, h - 16);
+    windowBar(x, w, 44, 'Aero Booth.exe');
+  } else if (T.aero) {   // a glassy frame with bubbles
+    const shine = x.createLinearGradient(0, 0, w, h); shine.addColorStop(0, '#ffffffaa'); shine.addColorStop(.35, '#ffffff11'); shine.addColorStop(1, '#ffffff00');
+    x.fillStyle = shine; x.fillRect(0, 0, w, h); bubbles(x, w, h, 26, 5);
+  } else speckle(x, w, h, w * h / 70, .16);
+  if (T.xmas) for (let i = 0; i < 260; i++) {
+    x.fillStyle = choice.frame === 'frost' ? '#9fc3e8' : '#ffffffcc'; x.beginPath(); x.arc((i * 263.7) % w, (i * 431.3) % h, 1.5 + (i % 4), 0, 7); x.fill();
+  }
+  if (T.xmas) for (const [cx, side] of [[72, 1], [w - 72, -1]]) {
+    for (const turn of [-.55, .55]) { x.fillStyle = '#2f9a5b'; x.beginPath(); x.ellipse(cx + side * 16 * turn, h - 92 + 30 * turn, 34, 14, turn * side, 0, 7); x.fill(); }
+    for (const [dx, dy] of [[0, 0], [14, 6], [4, 16]]) { x.fillStyle = '#e0242f'; x.beginPath(); x.arc(cx + side * dx - side * 8, h - 98 + dy, 9, 0, 7); x.fill(); }
+  }
+  shots.forEach((s, i) => {
+    const l = 30 + (i % cols) * (cw + 20), t = top + Math.floor(i / cols) * (ch + 20);
+    x.drawImage(develop(s), l, t);
+    if (framed) { x.strokeStyle = '#7f9db9'; x.lineWidth = 3; x.strokeRect(l - 1.5, t - 1.5, cw + 3, ch + 3); }
+  });
+  x.strokeStyle = x.fillStyle = ink; x.lineWidth = 3; if (!T.aero) x.strokeRect(14, 14, w - 28, h - 28);
+  x.textAlign = 'center';
+  if (T.doodles) [[.1, h - 80], [.9, h - 66], [.19, h - 42], [.8, h - 118]].forEach(([u, y], n) => doodle(x, w * u, y, 20, n % 3));
+  x.font = `68px ${T.display}, cursive`; x.fillText(T.title, w / 2, h - 82, w - 60);
+  x.font = `26px ${T.body}, serif`; x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), w / 2, h - 38);
+  return c;
+}
+
+/* ---------- the booth's touch screen ---------- */
+const ui = document.createElement('canvas'); ui.width = 1024; ui.height = 768;
+const g = ui.getContext('2d');
+const uiTex = new THREE.CanvasTexture(ui);
+uiTex.colorSpace = THREE.SRGBColorSpace; uiTex.anisotropy = 8;
+screenMat.map = uiTex; screenMat.color.set('#fff'); screenMat.needsUpdate = true;
+let current = 'start', buttons = [], hover = null, shot = { n: 0, count: 0 };
+
+// while the photos are being prepared, the computer "boots" like an old one
+function drawAeroBoot(time) {
+  g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 768);
+  g.textBaseline = 'middle';
+  // a four-colour flag of squares for a logo
+  ['#f0642d', '#8ac43f', '#2f8fe0', '#ffc020'].forEach((c, i) => gel(g, 438 + (i % 2) * 78, 150 + Math.floor(i / 2) * 78, 70, 70, 10, '#ffffff', c));
+  text('Aero Booth', 512, 372, 72, '#fff');
+  text('Photo Edition', 512, 432, 30, '#9fb4c8');
+  g.strokeStyle = '#8a8f99'; g.lineWidth = 4; g.beginPath(); g.roundRect(342, 500, 340, 38, 14); g.stroke();
+  g.save(); g.beginPath(); g.roundRect(348, 506, 328, 26, 9); g.clip();
+  const at = 348 + (time / 5) % 420 - 90;   // three blue blocks running round
+  for (let i = 0; i < 3; i++) gel(g, at + i * 30, 507, 24, 24, 4, '#9cc4ff', '#2450d8');
+  g.restore();
+  text(`Loading your photos... ${shots.filter(s => s.person !== undefined).length} / ${shots.length}`, 512, 600, 32, '#fff');
+}
+
+// at the computer, shooting happens in a webcam window: bubble countdown, a loading bar for the four shots
+function drawAeroCamera() {
+  const top = 46, height = 650, bottom = top + height;
+  g.fillStyle = '#d6efff'; g.fillRect(0, 0, 1024, 768);
+  if (video.videoWidth) {
+    const { cw, ch } = LAYOUTS[choice.layout], wide = height * cw / ch;   // the whole photo, nothing hidden under the bars
+    g.drawImage(crop(video, video.videoWidth, video.videoHeight, true), (1024 - wide) / 2, top, wide, height);
+  }
+  windowBar(g, 1024, top, 'Aero Cam');
+  g.fillStyle = '#ece9d8'; g.fillRect(0, bottom, 1024, 768 - bottom);
+  g.strokeStyle = '#1765c0'; g.lineWidth = 10; g.strokeRect(5, 5, 1014, 758);
+  g.textBaseline = 'middle';
+  text(`Shot ${shot.n} / 4`, 150, bottom + 34, 34, '#0a3d66');
+  g.fillStyle = '#fff'; g.fillRect(290, bottom + 14, 690, 42); g.strokeStyle = '#7f9db9'; g.lineWidth = 3; g.strokeRect(290, bottom + 14, 690, 42);
+  for (let i = 0; i < shot.n * 8; i++) gel(g, 297 + i * 21.2, bottom + 19, 17, 32, 3, '#c6f28c', '#48ad22');
+  if (!shot.count) return;
+  g.globalAlpha = .82; gel(g, 884, 66, 120, 120, 60, '#bfe9ff', '#2a8ad8'); g.globalAlpha = 1;
+  g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(944, 126, 60, 0, 7); g.stroke();
+  g.shadowColor = '#0a3d66'; g.shadowBlur = 16; text(shot.count, 944, 130, 76, '#fff'); g.shadowBlur = 0;
+}
+
+function text(t, x, y, size = 40, color = T.fg, font = T.body) {
+  g.fillStyle = color; g.font = `${size}px ${font}, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(t, x, y, 960);
+}
+const title = (t, y, size = 72) => text(t, 512, y, size * 1.3, T.fg, T.display);
+function frameRect(x, y, w, h, on, fill) {
+  if (fill) { g.fillStyle = fill; g.fillRect(x, y, w, h); }
+  g.strokeStyle = on ? T.on : T.line; g.lineWidth = on ? 6 : 2; g.strokeRect(x, y, w, h);
+}
+// flat buttons: cream when primary, thin outline otherwise
+function plaque(b, solid, on) {
+  if (T.aero) {
+    gel(g, b.x, b.y, b.w, b.h, Math.min(28, b.h / 2), solid ? '#c6f28c' : '#ffffff', solid ? '#48ad22' : on ? '#8fd4ff' : '#c4e6fb');
+    g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, Math.min(28, b.h / 2)); g.strokeStyle = on ? T.on : solid ? '#1f7a1c' : T.line; g.lineWidth = on ? 6 : 3; g.stroke();
+    return;
+  }
+  g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 10);
+  g.fillStyle = solid ? T.fg : on ? T.plateOn : T.plate; g.fill();
+  g.strokeStyle = on ? T.on : T.line; g.lineWidth = on ? 4 : 2; g.stroke();
+}
+function engrave(t, x, y, size, solid) {
+  const ink = solid ? T.onInk : T.fg;
+  text(t, x, y, size, ink, T.display);
+  if (T.aero) return;
+  g.strokeStyle = ink; g.lineWidth = size / 40; g.lineJoin = 'round'; g.strokeText(t, x, y, 960);   // the script is hairline thin
+}
+function pill(b, size = 62) {
+  plaque(b, b.solid, hover === b.id);
+  engrave(b.label, b.x + b.w / 2, b.y + b.h / 2, size, b.solid);
+}
+function layoutCard(b) {
+  plaque(b, false, hover === b.id);
+  const { cols } = LAYOUTS[b.id];
+  const pw = cols === 1 ? 100 : 200, ph = 300, px = b.x + (b.w - pw) / 2, py = b.y + 35 + (300 - ph) / 2;
+  g.fillStyle = T.mock[0]; g.fillRect(px, py, pw, ph); g.strokeStyle = T.line; g.lineWidth = 2; g.strokeRect(px, py, pw, ph);
+  const cw = (pw - 10 * (cols + 1)) / cols, ch = (ph - 40) / (4 / cols) - 10;
+  g.fillStyle = T.mock[1];
+  for (let i = 0; i < 4; i++) g.fillRect(px + 10 + (i % cols) * (cw + 10), py + 10 + Math.floor(i / cols) * (ch + 10), cw, ch);
+  engrave(b.label, b.x + b.w / 2, b.y + 385, 60, false);
+  text(b.sub, b.x + b.w / 2, b.y + 432, 30);
+}
+
+const SCREENS = {
+  start: () => [{ id: 'start', label: 'Start', x: 332, y: 500, w: 360, h: 120, solid: true, go: () => setScreen('layout') }],
+  layout: () => [
+    { id: 'strip', label: '1 × 4', sub: 'Vertical strip', x: 92, y: 180, w: 390, h: 470, go: () => pay('strip') },
+    { id: 'grid', label: '2 × 2', sub: '4 × 6 print', x: 542, y: 180, w: 390, h: 470, go: () => pay('grid') },
+  ],
+  pay: () => [],
+  card: () => [],
+  paid: () => [{ id: 'ready', label: 'Ready', x: 332, y: 560, w: 360, h: 120, solid: true, go: ready }],
+  nocam: () => [
+    { id: 'allow', label: 'Allow Camera', x: 232, y: 430, w: 560, h: 120, solid: true, go: allowCamera },
+    { id: 'choose', label: 'Choose Photos', x: 232, y: 580, w: 560, h: 110, go: () => $('files').click() },
+  ],
+  shoot: () => [],
+  drawing: () => [],
+  frame: () => [
+    ...Object.entries(T.frames).map(([id, f], i) => ({ id, label: f.name, x: 620 + (i % 2) * 190, y: 140 + Math.floor(i / 2) * 150, w: 150, h: 100, swatch: f, go: () => restyle('frame', id) })),
+    ...Object.entries(T.doodles ? {} : TONES).filter(([id]) => !T.aero || id !== 'sepia').map(([id, t], i) => ({ id, label: t.name, x: T.aero ? 660 + i * 140 : 596 + i * 134, y: T.aero ? 522 : 470, w: 122, h: T.aero ? 66 : 74, tone: true, go: () => restyle('tone', id) })),
+    ...Object.entries(T.aero ? BACKDROPS : {}).map(([id, name], i) => ({ id, label: name, x: 590 + i * 130, y: 438, w: 122, h: 66, backdrop: true, go: () => restyle('backdrop', id) })),
+    { id: 'retake', label: 'Retake', x: 580, y: 610, w: 196, h: 110, go: ready },
+    { id: 'print', label: 'Print', x: 790, y: 610, w: 180, h: 110, solid: true, go: leaveAndPrint },
+  ],
+};
+
+function check(cx, cy) {
+  g.strokeStyle = T.fg; g.lineCap = g.lineJoin = 'round';
+  g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, 70, 0, 7); g.stroke();
+  g.lineWidth = 9; g.beginPath(); g.moveTo(cx - 28, cy + 2); g.lineTo(cx - 7, cy + 22); g.lineTo(cx + 31, cy - 20); g.stroke();
+}
+function drawScreen(time) {
+  g.fillStyle = T.screen; g.fillRect(0, 0, 1024, 768);
+  if (T.aero && current !== 'shoot') {
+    const one = backdropImage.width;
+    g.drawImage(backdropImage, 0, one * .24, one, one * .75, 0, 0, 1024, 768);
+    g.fillStyle = '#ffffffb8'; g.fillRect(24, 56, 976, 690);
+    windowBar(g, 1024, 46, 'Aero Booth.exe');
+    g.save(); g.translate(0, 736); gel(g, 0, 0, 1024, 32, 0, '#6fc0ff', '#1b64c4'); gel(g, 6, 3, 92, 26, 13, '#b7f07c', '#2f9e24');
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 18px ${AERO}`; g.fillText('start', 52, 17); g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+  }
+  if (current === 'shoot' && T.aero) return drawAeroCamera();
+  if (current === 'drawing' && T.aero) return drawAeroBoot(time);
+  if (current === 'shoot') {
+    if (video.videoWidth) {
+      const { cw, ch } = LAYOUTS[choice.layout], vw = 768 * cw / ch;
+      const view = crop(video, video.videoWidth, video.videoHeight, true);
+      g.drawImage(view, (1024 - vw) / 2, 0, vw, 768);
+      if (T.doodles) { g.globalCompositeOperation = 'saturation'; g.fillStyle = '#888'; g.fillRect(0, 0, 1024, 768); g.globalCompositeOperation = 'source-over'; }
+    }
+    g.fillStyle = '#000a'; g.fillRect(382, 24, 260, 64);
+    text(`SHOT ${shot.n} / 4`, 512, 58, 34, '#fff');
+    if (shot.count) { g.shadowColor = '#000'; g.shadowBlur = 30; text(shot.count, 512, 400, 180, '#fff', T.display); g.shadowBlur = 0; }
+    return;
+  }
+  if (current === 'start') { title(T.title, 250, T.aero ? 76 : 88); text('Photobooth · four poses', 512, 360, 40); }
+  if (current === 'layout') title('Choose your layout', 110, 56);
+  if (current === 'pay') { title('Payment', 280); text(T.doodles ? '$ 4.00' : '€ 4.00', 512, 410, 64); text(T.doodles ? 'Draw your own money' : T.aero ? 'Use the floppy drive below' : T.xmas ? 'Post your letter below' : 'Use the card reader below', 512, 520, 40); }
+  if (current === 'card') { title(T.doodles ? 'Trace the $' : T.aero ? 'Insert your disk' : T.xmas ? 'Post your letter' : 'Insert your card', 300, 64); text('↓', 512, 480 + Math.sin(time / 200) * 14, 110, T.fg); }
+  if (current === 'drawing') {
+    title(T.aero ? 'Loading...' : 'Drawing you...', 250, 64);
+    text(`${shots.filter(s => s.drawing || s.person !== undefined).length} / ${shots.length}`, 512, 370, 48);
+    // one pencil line, left to right, as far as the drawing has got
+    g.strokeStyle = T.fg; g.lineWidth = 18; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+    for (let x = 0; x <= inked * 560; x += 4) g.lineTo(232 + x, 500 + Math.sin(x / 22) * 28);
+    g.stroke();
+  }
+  if (current === 'paid') {
+    check(512, 250);
+    title('Payment complete', 440, 58);
+  }
+  if (current === 'nocam') {
+    title('Camera unavailable', 170, 56);
+    text(blocked ? 'Still blocked. Turn the camera on from the' : 'Allow camera access,', 512, 280, 34);
+    text(blocked ? 'icon by the address bar, then try again.' : 'or use your own photos.', 512, 330, 34);
+  }
+  if (current === 'frame') {
+    const k = Math.min(520 / printCanvas.width, 670 / printCanvas.height), w = printCanvas.width * k, h = printCanvas.height * k;
+    g.drawImage(printCanvas, 310 - w / 2, 384 - h / 2, w, h);
+    text('Pick a frame', 794, 84, 66, T.fg, T.display);
+  }
+  for (const b of buttons) {
+    if (b.swatch) {
+      frameRect(b.x, b.y, b.w, b.h, choice.frame === b.id || hover === b.id, b.swatch.bg);
+      if (b.swatch.window) { g.save(); g.translate(b.x, b.y); windowBar(g, b.w, 28, ''); g.restore(); }
+      text(b.label, b.x + b.w / 2, b.y + b.h + 30, 38, T.fg, T.display);
+    } else if (b.tone) pill({ ...b, solid: choice.tone === b.id }, 40);
+    else if (b.backdrop) pill({ ...b, solid: choice.backdrop === b.id }, 24);
+    else if (b.sub) layoutCard(b);
+    else pill(b);
+  }
+}
+const doorKey = () => $('keys').replaceChildren(keyButton('enter', 'Step behind the curtain', enter));
+function setScreen(name) {
+  current = name; hover = null; buttons = SCREENS[name]();
+  if (name === 'start' && floppy) restDisk();   // a new visitor finds the disk back on the desk
+  // invisible real buttons so the screen also works from the keyboard
+  $('keys').replaceChildren(...buttons.map(b => keyButton(b.id, b.label, () => press(b))));
+}
+function keyButton(id, label, go) {
+  const el = document.createElement('button');
+  el.dataset.id = id; el.textContent = label; el.onclick = go;
+  el.onfocus = () => hover = id;
+  return el;
+}
+const press = b => { if (!busy && view === 'seat') b.go(); };
+function restyle(key, value) { choice[key] = value; printCanvas = makePrint(); }
+
+/* ---------- print paper ---------- */
+const paper = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({
+  roughness: .55, side: THREE.DoubleSide,
+  clippingPlanes: [new THREE.Plane(V(0, -1, 0), SLOT_Y - .012)],   // hidden above the slot
+}));
+paper.visible = false; paper.castShadow = true; booth.add(paper);
+// k: 0 = fully inside the machine, 1 = fully out
+const feed = k => paper.position.set(.675, SLOT_Y - .012 + paper.scale.y * (.5 - k), .737);
+
+/* ---------- flow ---------- */
+let busy = false, camReady = Promise.resolve(false);
+function show(id) { $('done').hidden = id !== 'done'; }
+async function startCamera() {
+  try {
+    // once allowed, the same stream serves every booth: asking again would mean another permission prompt
+    if (!video.srcObject?.active) video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
+    await video.play();
+    return true;
+  } catch { return false; }
+}
+
+// asks again; once the browser has been told "never", only its own settings can undo that
+let blocked = false;
+async function allowCamera() {
+  if (busy) return;
+  busy = true;
+  camReady = startCamera();
+  blocked = !await camReady;
+  if (!blocked) setScreen('paid');
+  busy = false;
+}
+
+// back out through the curtain, from anywhere the booth is waiting for you
+async function leave() {
+  if (busy || view !== 'seat') return;
+  busy = true; $('keys').replaceChildren(); hover = null;
+  await drape(1, 700);
+  await fly('door', 1200);
+  const closing = drape(0, 900);
+  await fly('outside', 1300);
+  await closing;
+  Object.assign(choice, { frame: Object.keys(T.frames)[0], tone: T.tone, backdrop: 'meadow' });
+  setScreen('start'); doorKey(); busy = false;
+}
+$('leave').onclick = leave;
+addEventListener('keydown', e => { if (e.key === 'Escape') leave(); });
+
+async function enter() {
+  if (busy || view !== 'outside') return;
+  busy = true; show(null); setScreen('start');
+  await fly('door', 1300);
+  await drape(1, 900);
+  await fly('seat', 1500);
+  await drape(0, 900);
+  camReady = startCamera();
+  busy = false;
+}
+
+async function pay(layout) {
+  busy = true; choice.layout = layout;
+  setScreen('pay');
+  await wait(1600);
+  setScreen('card');
+  await fly('card', 1000);
+  if (T.doodles) drawMoney();
+  else $('keys').replaceChildren(keyButton('card', T.aero ? 'Insert disk' : T.xmas ? 'Post letter' : 'Insert card', insertCard));
+  if (T.xmas) { card.position.z = .2; card.visible = true; }   // the letter waits in front of the slot
+  busy = false;
+}
+
+async function insertCard() {
+  if (busy || view !== 'card') return;
+  busy = true; $('keys').replaceChildren(); outline.visible = false; if (diskLine) diskLine.visible = false;
+  if (T.aero) {   // the disk hops from the desk to the drive, goes in and stays in
+    await tween(900, k => { const e = ease(k); floppy.position.lerpVectors(DISK, DRIVE, e); floppy.position.y += Math.sin(Math.PI * e) * .2; floppy.rotation.x = LEAN * (1 - e); floppy.scale.setScalar(1.2 - .2 * e); });
+    await tween(900, k => floppy.position.z = DRIVE.z - .44 * ease(k));
+    floppy.visible = false;
+    led.material.color.set('#4dff6a');
+    await wait(600);
+    return paid();
+  }
+  card.visible = true;
+  if (T.xmas) {   // the letter is posted: it goes all the way in and stays there
+    await tween(1300, k => card.position.z = .2 - .19 * ease(k));
+    card.visible = false;
+    led.material.color.set('#4dff6a');
+    await wait(600);
+    return paid();
+  }
+  await tween(1100, k => card.position.z = .2 - .145 * ease(k));   // stops with the end still showing
+  led.material.color.set('#4dff6a');
+  await wait(600);
+  await tween(600, k => card.position.z = .055 + .145 * ease(k));
+  card.visible = false;
+  await paid();
+}
+
+async function paid() {
+  await wait(200);
+  setScreen('paid');
+  await fly('seat', 1000);
+  busy = false;
+}
+
+/* ---------- next door you pay with money you draw yourself ---------- */
+// the $ to trace, as points: an S made of three curves, and the stroke through it
+const DOLLAR = [
+  ...[[355, 90, 330, 55, 245, 60, 245, 103], [245, 103, 245, 145, 355, 135, 355, 178], [355, 178, 355, 225, 268, 232, 242, 195]].map(c =>
+    Array.from({ length: 13 }, (_, i) => { const t = i / 12, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      return [0, 1].map(d => k.reduce((sum, w, n) => sum + w * c[n * 2 + d], 0)); })),
+  Array.from({ length: 19 }, (_, i) => [300, 36 + i * 12]),
+];
+function drawMoney() {
+  const bill = $('bill'), x = bill.getContext('2d'), left = new Set(DOLLAR.flat());
+  // the S and the stroke are judged apart: an S alone passes over much of the stroke
+  const parts = [DOLLAR.slice(0, -1).flat(), DOLLAR.at(-1)];
+  x.clearRect(0, 0, 600, 280); x.lineCap = x.lineJoin = 'round';
+  x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = 5;
+  x.beginPath(); x.roundRect(4, 4, 592, 272, 10); x.fill(); x.stroke();
+  x.lineWidth = 2; x.strokeRect(18, 18, 564, 244);
+  x.fillStyle = INK; x.font = `44px ${HAND}`; x.textAlign = 'center';
+  for (const [at, y] of [[60, 66], [540, 242]]) x.fillText('4', at, y);
+  x.font = `30px ${HAND}`; x.fillText('trace', 120, 150); x.fillText('the $', 480, 150);
+  x.strokeStyle = '#d4d4d4'; x.lineWidth = 28;
+  for (const line of DOLLAR) { x.beginPath(); line.forEach(p => x.lineTo(...p)); x.stroke(); }
+  let last = null;
+  const at = e => { const r = bill.getBoundingClientRect(); return [(e.clientX - r.left) * 600 / r.width, (e.clientY - r.top) * 280 / r.height]; };
+  const trace = to => {
+    const [ax, ay] = last, dx = to[0] - ax, dy = to[1] - ay;
+    x.strokeStyle = INK; x.lineWidth = 18; x.beginPath(); x.moveTo(ax, ay); x.lineTo(...to); x.stroke();
+    for (const p of left) {   // within a finger's width of the stroke just drawn
+      const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy) < 26) left.delete(p);
+    }
+    last = to;
+  };
+  bill.onpointerdown = e => { bill.setPointerCapture(e.pointerId); last = at(e); trace(last); };
+  bill.onpointermove = e => { if (last) trace(at(e)); };
+  bill.onpointerup = bill.onpointercancel = () => { last = null; if (parts.every(part => part.filter(p => left.has(p)).length <= part.length * .15)) insertMoney(); };
+  bill.hidden = false;
+  $('keys').replaceChildren(keyButton('card', 'Insert money', insertMoney));   // keyboard way through
+}
+
+// the bill goes into the slot short end first and stays there
+async function insertMoney() {
+  if (busy || view !== 'card') return;
+  busy = true; $('keys').replaceChildren();
+  const bill = $('bill'), length = .17;
+  const map = paint(280, 600, x => { x.translate(280, 0); x.rotate(Math.PI / 2); x.drawImage(bill, 0, 0); });
+  const note = add(new THREE.Mesh(new THREE.PlaneGeometry(.08, length), new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false })), 0, -.012, 0, reader);
+  note.rotation.x = -Math.PI / 2;
+  bill.hidden = true;
+  await tween(500, k => note.position.z = .045 + length / 2 + .06 * (1 - ease(k)));
+  await tween(1100, k => {
+    const out = 1 - ease(k);
+    note.scale.y = out; map.repeat.y = out; note.position.z = .045 + length * out / 2;
+  });
+  reader.remove(note); note.geometry.dispose(); note.material.dispose(); map.dispose();
+  led.material.color.set('#4dff6a');
+  await wait(600);
+  await paid();
+}
+
+async function ready() {
+  busy = true;
+  if (!await camReady) { setScreen('nocam'); busy = false; return; }
+  shots = []; shot = { n: 1, count: 0 }; setScreen('shoot');
+  for (let i = 0; i < 4; i++) {
+    shot.n = i + 1;
+    for (let n = 3; n > 0; n--) { shot.count = n; await wait(1000); }   // silent countdown
+    shot.count = 0;
+    shots.push(crop(video, video.videoWidth, video.videoHeight, true));
+    play(shutterSound, .24);   // the recording opens with a quarter second of silence
+    $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+    await wait(1200);
+  }
+  pickFrame();
+}
+let inked = 0;   // share of the loading line drawn so far
+async function pickFrame() {
+  if (T.doodles || T.aero) {
+    inked = 0; setScreen('drawing');
+    tween(6000, k => inked = Math.max(inked, .2 * k));   // creeps while the models arrive
+    await Promise.all([Promise.race([loadFaces(), wait(15000)]), wait(T.aero ? 2600 : 0)]);   // long enough to see the boot screen
+    // one photo at a time, the line catching up after each
+    for (const [i, s] of shots.entries()) {
+      await wait(60); develop(s);
+      const from = inked, to = .2 + .8 * (i + 1) / shots.length;
+      await tween(350, k => inked = Math.max(inked, from + (to - from) * k));
+    }
+    await wait(350);
+  }
+  printCanvas = makePrint();
+  setScreen('frame');
+  busy = false;
+}
+
+let printing = false;
+async function leaveAndPrint() {
+  busy = true; $('keys').replaceChildren();
+  paper.material.map?.dispose();
+  paper.material.map = new THREE.CanvasTexture(printCanvas);
+  paper.material.map.colorSpace = THREE.SRGBColorSpace;
+  paper.material.map.anisotropy = 8;
+  unlit(paper.material, T !== THEMES.classic && !T.xmas, '#fff');
+  const width = LAYOUTS[choice.layout].paper;
+  paper.scale.set(width, width * printCanvas.height / printCanvas.width, 1);
+  await drape(1, 800);
+  await fly('door', 1300);
+  const closing = drape(0, 900);
+  feed(0); paper.visible = true;
+  await fly('slot', 1400);
+  await closing;
+  show('done'); $('save').hidden = $('share').hidden = printing = true; $('printMsg').textContent = 'Printing your photos…';
+  // the paper advances in short pulls for as long as the motor recording runs (twice through)
+  const ms = (printSound.duration || 3.4) * 2000, PULLS = 22;
+  play(printSound);
+  await tween(ms, k => {
+    const p = k * PULLS, i = Math.floor(p);
+    feed(Math.min(1, (i + ease(Math.min(1, (p - i) * 1.6))) / PULLS));
+    lamp.material.emissiveIntensity = k < 1 && p - i < .5 ? 3 : .4;
+  });
+  printSound.pause(); lamp.material.emissiveIntensity = 0;
+  $('printMsg').textContent = 'Your photos are ready. Tap the print to save.';
+  $('save').hidden = $('share').hidden = printing = false;
+  busy = false;
+}
+
+$('files').onchange = async e => {
+  const files = [...e.target.files].slice(0, 4);
+  e.target.value = '';
+  if (!files.length || busy) return;
+  try {
+    const images = await Promise.all(files.map(f => createImageBitmap(f)));
+    shots = [0, 1, 2, 3].map(i => { const m = images[i % images.length]; return crop(m, m.width, m.height); });
+  } catch {
+    $('printMsg').textContent = '';
+    alert('One of those files could not be opened. Choose JPG or PNG photos.');
+    return;
+  }
+  pickFrame();
+};
+function save() {
+  printCanvas.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `${T.title.toLowerCase().replaceAll(' ', '-')}_${Date.now()}.png`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
+$('save').onclick = save;
+// the system share sheet only exists on https pages in browsers that can share files
+$('share').onclick = () => printCanvas.toBlob(async blob => {
+  const files = [new File([blob], 'red-curtain.png', { type: 'image/png' })];
+  try {
+    if (!navigator.canShare?.({ files })) throw new Error('unsupported');
+    await navigator.share({ files });
+  } catch (e) {
+    if (e.name !== 'AbortError') $('printMsg').textContent = 'Sharing is not available here. Save the photo and send the file instead.';
+  }
+});
+$('again').onclick = async () => {
+  if (busy && !printing) return;
+  if (printing) {   // stop the paper and the motor where they are
+    tweens.clear(); printSound.pause(); lamp.material.emissiveIntensity = 0; printing = false;
+  }
+  busy = true; show(null);
+  await fly('outside', 1400);
+  paper.visible = false; led.material.color.set('#ff4030');
+  Object.assign(choice, { frame: Object.keys(T.frames)[0], tone: T.tone, backdrop: 'meadow' });
+  setScreen('start'); doorKey(); busy = false;
+};
+
+/* ---------- pointer ---------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+function hit(e) {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  if (busy) return;
+  if (view === 'outside' && ray.intersectObjects(T.aero ? [screen, monitor] : [curtain]).length) return { id: 'enter', go: enter };
+  if (view === 'slot' && ray.intersectObject(paper).length) return { go: save };
+  if (view === 'card' && !T.doodles && ray.intersectObjects(T.aero ? [reader, floppy] : [reader], true).length) return { go: insertCard };
+  if (view === 'seat') {
+    const uv = ray.intersectObject(screen)[0]?.uv;
+    if (!uv) return !T.aero && ray.intersectObject(curtain).length ? { go: leave } : undefined;
+    if (T.aero && current !== 'shoot' && uv.x > .95 && uv.y > .93) return { go: leave };   // the window's close button
+    const x = uv.x * ui.width, y = (1 - uv.y) * ui.height;
+    return buttons.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+  }
+}
+canvas.addEventListener('pointermove', e => {
+  look.x = e.clientX / innerWidth * 2 - 1;
+  look.y = -(e.clientY / innerHeight) * 2 + 1;
+  const h = hit(e);
+  hover = h?.id ?? null;
+  canvas.classList.toggle('over', !!h);
+  canvas.style.cursor = h && !T.aero ? 'pointer' : '';
+});
+canvas.addEventListener('click', e => hit(e)?.go());
+
+/* ---------- the booth next door: the same machine, drawn by hand ---------- */
+const HAND = '"Caveat Brush"', INK = '#232323', PAPER = '#ffffff', CORAL = '#ffb3a7';
+const jit = a => (Math.random() - .5) * a;
+function scribble(x, points, width = 4) {
+  x.strokeStyle = INK; x.lineWidth = width; x.lineCap = x.lineJoin = 'round';
+  x.beginPath(); points.forEach(([px, py]) => x.lineTo(px + jit(3), py + jit(3))); x.stroke();
+}
+function doodle(x, cx, cy, r, kind) {
+  const at = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n * Math.PI * 2, i)).map(([a, b]) => [cx + a * r, cy + b * r]);
+  if (kind === 0) scribble(x, at(10, (a, i) => [Math.sin(a) * (i % 2 ? .45 : 1), -Math.cos(a) * (i % 2 ? .45 : 1)]));   // star
+  else if (kind === 1) scribble(x, at(24, a => [Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16]));   // heart
+  else scribble(x, at(40, (a, i) => [Math.cos(a * 3) * i / 40, Math.sin(a * 3) * i / 40]));   // spiral
+}
+const paperBase = (x, w, h) => { x.fillStyle = PAPER; x.fillRect(0, 0, w, h); };
+const wallDrawing = paint(1024, 1024, (x, w, h) => {
+  paperBase(x, w, h);
+  [[120, 180], [520, 90], [860, 330], [300, 520], [690, 640], [150, 860], [900, 900], [480, 330]].forEach(([px, py], i) => doodle(x, px, py, 34 + i % 3 * 10, i % 3));
+}, [4, 2]);
+// crayon curtain: a stroke down every valley of the pleats, with loose hatching
+const curtainDrawing = paint(1024, 1024, (x, w, h) => {
+  x.fillStyle = '#ffb3a7'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#e4572e88'; x.lineWidth = 5;
+  for (let i = 0; i < 2200; i++) { const px = Math.random() * w, py = Math.random() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 14 + jit(8), py - 26 + jit(10)); x.stroke(); }
+  const wave = i => Math.sin(i / w * 58 + Math.sin(i / w * 11) * 1.6);
+  for (let i = 1; i < w; i++) if (wave(i) < wave(i - 1) && wave(i) <= wave(i + 1))
+    scribble(x, Array.from({ length: 14 }, (_, k) => [i + Math.sin(k) * 4, 20 + k * 74]), 6);
+  scribble(x, [[0, h - 40], [w / 3, h - 30], [w * .66, h - 44], [w, h - 36]], 7);
+});
+
+function sticker(x, cx, cy, r, kind) {
+  x.lineWidth = Math.max(2, r * .17); x.strokeStyle = INK; x.lineCap = x.lineJoin = 'round';
+  const fill = color => { x.fillStyle = color; x.fill(); x.stroke(); };
+  const dot = (dx, dy, size, color) => { x.beginPath(); x.arc(cx + dx, cy + dy, size, 0, 7); fill(color); };
+  if (kind === 'heart') {
+    x.beginPath(); x.moveTo(cx, cy + r);
+    x.bezierCurveTo(cx - r * 1.7, cy - r * .2, cx - r * .7, cy - r * 1.3, cx, cy - r * .35);
+    x.bezierCurveTo(cx + r * .7, cy - r * 1.3, cx + r * 1.7, cy - r * .2, cx, cy + r); fill(CORAL);
+    scribble(x, [[cx - r * .55, cy - r * .35], [cx - r * .3, cy - r * .55]], 5);
+  } else if (kind === 'flower') {
+    for (let i = 0; i < 5; i++) dot(Math.cos(i * 1.26) * r * .6, Math.sin(i * 1.26) * r * .6, r * .42, PAPER);
+    dot(0, 0, r * .32, CORAL);
+  } else if (kind === 'bow') {
+    for (const side of [-1, 1]) {
+      x.beginPath(); x.moveTo(cx, cy); x.quadraticCurveTo(cx + side * r, cy - r, cx + side * r * 1.2, cy - r * .3);
+      x.quadraticCurveTo(cx + side * r * 1.3, cy + r * .5, cx, cy); fill(CORAL);
+      x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + side * r * .7, cy + r); x.lineTo(cx + side * r * .3, cy + r * .9); x.closePath(); fill(CORAL);
+    }
+    dot(0, 0, r * .22, PAPER);
+  } else if (kind === 'sparkle') {
+    x.beginPath(); x.moveTo(cx, cy - r);
+    for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) x.quadraticCurveTo(cx, cy, cx + a * r, cy + b * r);
+    fill(INK);
+  } else doodle(x, cx, cy, r, 0);
+}
+const STICKERS = ['heart', 'star', 'flower', 'sparkle', 'bow'];
+// the booth's wall again, behind whoever is in the picture
+function stickerWall(x, left, top, W, H) {
+  for (let row = 0, n = 0; row < 4; row++) for (let col = 0; col < 4; col++, n++)
+    sticker(x, left + W * (.11 + col * .25 + (row % 2 ? .07 : 0) + jit(.05)), top + H * (.13 + row * .25 + jit(.05)), Math.min(W, H) * (.045 + jit(.012)), STICKERS[(n * 3) % STICKERS.length]);
+}
+// stickers and doodles all over the inside wall next door, leaving the machine's parts clear
+const WALL_W = 1.4, WALL_H = 2.3;
+// `front` is the wall with the machine on it; the back wall gets stickers only
+const interiorDrawing = front => paint(1400, 2300, x => {
+  const px = z => (z / WALL_W + .5) * 1400, py = y => (1 - y / WALL_H) * 2300;   // metres on the wall -> pixels
+  // [left, right, bottom, top] of what must stay readable: sign and lens, screen, card slot
+  const clear = front ? [[-.23, .23, 1.68, 1.85], [-.37, .37, 1.12, 1.68], [-.16, .16, .71, .93]] : [];
+  // a jittered grid keeps them dense without piling up
+  let n = 0;
+  for (let row = 0; row < 11; row++) for (let col = 0; col < 5; col++) {
+    const z = -.6 + col * .29 + (row % 2 ? .13 : 0) + jit(.05), y = 2.18 - row * .2 + jit(.05);
+    if (clear.some(([l, r, b, t]) => z > l - .06 && z < r + .06 && y > b - .05 && y < t + .05)) continue;
+    const kind = STICKERS[n++ % STICKERS.length];
+    sticker(x, px(z), py(y), (kind === 'sparkle' ? 26 : 36) + jit(14), kind);
+  }
+  // handwritten notes on little labels
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (front) for (const [words, z, y, tilt] of [['say cheese!', 0, 2.02, -.08], ['so cute!', .49, 1.33, .18], ['you look great', 0, 1.02, .05], ['xoxo', -.4, .83, -.12]]) {
+    x.save(); x.translate(px(z), py(y)); x.rotate(tilt); x.font = `70px ${HAND}`;
+    const w = x.measureText(words).width + 50;
+    x.fillStyle = PAPER; x.lineWidth = 6; x.strokeStyle = INK; x.beginPath(); x.roundRect(-w / 2, -50, w, 100, 30); x.fill(); x.stroke();
+    x.fillStyle = INK; x.fillText(words, 0, 4); x.restore();
+  }
+});
+
+// 2000 px to the metre; the slot sits where the bill slides in, the ring where the light is
+const slotDrawing = () => paint(520, 400, x => {
+  const loop = (l, t, w, h, fill) => {
+    x.beginPath(); x.roundRect(l, t, w, h, Math.min(w, h) * .3); x.fillStyle = fill; x.fill();
+    scribble(x, [[l + 16, t], [l + w - 16, t + 3], [l + w, t + 18], [l + w - 3, t + h - 16], [l + w - 18, t + h], [l + 14, t + h - 3], [l, t + h - 18], [l + 3, t + 16], [l + 20, t - 2]], 7);
+  };
+  loop(40, 60, 440, 290, PAPER);
+  loop(148, 204, 224, 40, INK);
+  x.fillStyle = INK; x.font = `72px ${HAND}`; x.textAlign = 'center'; x.fillText('cash', 210, 158);
+  x.font = `44px ${HAND}`; x.fillText('money in here!', 260, 318);
+  scribble(x, Array.from({ length: 21 }, (_, i) => [380 + Math.cos(i / 20 * 6.6) * 27, 136 + Math.sin(i / 20 * 6.6) * 27]), 5);
+  doodle(x, 462, 62, 34, 1); doodle(x, 52, 344, 30, 0);
+});
+
+const flat = (color, extra) => new THREE.MeshBasicMaterial({ color, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, fog: false, ...extra });
+const pencil = new LineMaterial({ color: INK, linewidth: 3 });
+// each edge is redrawn as a slightly shaky polyline
+function shaky(geometry) {
+  const p = geometry.attributes.position, out = [], a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let i = 0; i < p.count; i += 2) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1);
+    const n = Math.max(1, Math.ceil(a.distanceTo(b) / .18));
+    let last = a.clone();
+    for (let k = 1; k <= n; k++) {
+      const next = a.clone().lerp(b, k / n);
+      if (k < n) next.x += jit(.009), next.y += jit(.009), next.z += jit(.004);
+      out.push(last.x, last.y, last.z, next.x, next.y, next.z);
+      last = next;
+    }
+  }
+  return new LineSegmentsGeometry().setPositions(out);
+}
+const SIGNS = { 'The Red Curtain': 'Doodle Booth', 'Photographs · 4 Poses': 'draw yourself in!', '4 Euros · 4 Poses': '$4 · 4 Poses' };
+let looks;   // mesh -> its two materials, built the first time the visitor goes next door
+// the pinned prints next door are what the drawn booth itself would print
+function doodlePrint(seed, format) {
+  const { cols, w, h, cw, ch } = LAYOUTS[format], k = format === 'strip' ? 1 / 3 : 1 / 4;
+  const r = n => { const v = Math.sin(seed * 91.7 + n * 47.3) * 43758.5453; return v - Math.floor(v); };
+  return paint(w * k, h * k, x => {
+    const bg = [PAPER, PAPER, INK, CORAL][seed % 4];
+    x.fillStyle = bg; x.fillRect(0, 0, w * k, h * k); x.lineCap = x.lineJoin = 'round';
+    for (let i = 0; i < 4; i++) {
+      const left = (30 + (i % cols) * (cw + 20)) * k, top = (30 + Math.floor(i / cols) * (ch + 20)) * k, W = cw * k, H = ch * k;
+      x.save(); x.beginPath(); x.rect(left, top, W, H); x.clip();
+      x.fillStyle = PAPER; x.fillRect(left, top, W, H);
+      stickerWall(x, left, top, W, H);
+      const u = Math.min(W, H) * .25, cx = left + W / 2 + (r(i) - .5) * u, cy = top + H * .46 + (r(i + 4) - .5) * u * .4;
+      const draw = (fill, path) => { x.beginPath(); path(); x.fillStyle = fill; x.fill(); x.strokeStyle = INK; x.lineWidth = Math.max(2, u * .12); x.stroke(); };
+      const oval = (dx, dy, rx, ry, fill) => draw(fill, () => x.ellipse(cx + dx * u, cy + dy * u, rx * u, ry * u, 0, 0, 7));
+      const hair = Math.floor(r(9) * 4), dark = r(10) > .5 ? INK : PAPER;
+      oval(0, 2.5, 1.6, 1.4, PAPER);                                                   // shoulders
+      if (hair === 0) draw(dark, () => x.roundRect(cx - u * 1.3, cy - u * 1.35, u * 2.6, u * 2.6, [u * 1.3, u * 1.3, u * .2, u * .2]));   // bob
+      if (hair === 1) for (let n = 0; n < 11; n++) oval(Math.cos(Math.PI * (.85 + n * .13)) * 1.05, Math.sin(Math.PI * (.85 + n * .13)) * 1.05, .34, .34, dark);   // curls
+      oval(0, 0, 1, 1.05, PAPER);
+      if (hair !== 1) draw(dark, () => { x.ellipse(cx, cy - u * .2, u * 1.04, u * (hair === 3 ? .75 : .95), 0, Math.PI, Math.PI * 2); x.quadraticCurveTo(cx, cy - u * (hair === 2 ? .1 : .75), cx - u * 1.04, cy - u * .2); });
+      const wink = r(i + 12) > .75;
+      for (const side of [-1, 1]) {
+        if (wink && side > 0) { x.beginPath(); x.arc(cx + u * .38, cy + u * .12, u * .16, Math.PI, Math.PI * 2); x.stroke(); }
+        else { x.fillStyle = INK; x.beginPath(); x.ellipse(cx + side * u * .38, cy + u * .08, u * .09, u * .14, 0, 0, 7); x.fill(); }
+        x.fillStyle = CORAL; x.beginPath(); x.ellipse(cx + side * u * .65, cy + u * .42, u * .2, u * .12, 0, 0, 7); x.fill();
+      }
+      x.beginPath(); x.moveTo(cx, cy + u * .15); x.lineTo(cx - u * .04, cy + u * .34); x.lineTo(cx + u * .1, cy + u * .34); x.stroke();
+      draw(CORAL, () => { x.moveTo(cx - u * .34, cy + u * .55); x.quadraticCurveTo(cx, cy + u * (r(i + 16) > .5 ? 1.05 : .75), cx + u * .34, cy + u * .55); x.closePath(); });
+      if (r(i + 20) > .55) {   // a V sign
+        for (const side of [-1, 1]) draw(PAPER, () => x.ellipse(cx + u * (1.35 + side * .17), cy + u * .75, u * .14, u * .48, side * .3, 0, 7));
+        oval(1.35, 1.25, .36, .32, PAPER);
+      }
+      x.restore();
+    }
+    x.fillStyle = bg === INK ? PAPER : INK; x.textAlign = 'center'; x.font = `${w * k * .1}px ${HAND}`;
+    x.fillText('Doodle Booth', w * k / 2, h * k - 14);
+  });
+}
+// the camera next door is pen only: two rings and a glint
+function drawnLens() {
+  const out = [];
+  const arc = (r, from, to, n) => { let last; for (let i = 0; i <= n; i++) {
+    const a = from + (to - from) * i / n, at = [Math.cos(a) * r + jit(.0016), Math.sin(a) * r + jit(.0016), 0];
+    if (last) out.push(...last, ...at);
+    last = at;
+  } };
+  arc(.033, 0, 6.5, 28); arc(.018, 1, 7.4, 20); arc(.01, 1.9, 2.9, 4);
+  const line = new LineSegments2(new LineSegmentsGeometry().setPositions(out), pencil);
+  line.userData.line = true; line.raycast = () => {};
+  lensRing.add(line);
+}
+function sketchUp() {
+  looks = new Map();
+  const skip = new Set([screen, led, lamp, paper, card, ...card.children, ...invite.children]);
+  const meshes = [];
+  set.traverse(o => { if (o.isMesh && !skip.has(o)) meshes.push(o); });
+  for (const o of meshes) {
+    const { text, size, keep } = o.userData;
+    let sketch;
+    if (o === curtain) sketch = flat('#fff', { map: curtainDrawing, side: THREE.DoubleSide });
+    else if (o === floor) sketch = flat(PAPER);
+    else if (o === decor || o === backDecor) sketch = flat('#fff', { map: interiorDrawing(o === decor), alphaTest: .5 });
+    else if (o === wall) sketch = flat('#fff', { map: wallDrawing });
+    else if (text) { const [w, h] = o.userData.dim; sketch = flat('#fff', { map: label(SIGNS[text] || text, w, h, { font: HAND, size: size * 1.1, color: INK, bg: PAPER }).material.map }); }
+    else if (keep) sketch = flat('#fff', { map: doodlePrint(...keep) });
+    else sketch = flat(o.material === velvet ? '#ff8a70' : o.material === brass ? CORAL : o.material === dark ? '#4a4a4a' : o.material === white ? INK : PAPER);
+    if (o === drawnSlot) sketch = flat('#fff', { map: slotDrawing(), alphaTest: .5 });
+    const replaced = o === lens || o === lensRing || (o.parent === reader && o !== drawnSlot);   // pen drawings stand in for these
+    if (replaced) sketch.visible = false;
+    looks.set(o, { real: o.material, sketch });
+    if (replaced || o === drawnSlot || o === decor || o === backDecor || o === under || o === curtain || o === floor || o === wall || o.material === white) continue;
+    const edges = shaky(new THREE.EdgesGeometry(size && Array.isArray(size) ? new THREE.BoxGeometry(...size) : o.geometry, 40));
+    const line = new LineSegments2(edges, pencil);
+    line.userData.line = true; line.raycast = () => {};
+    o.add(line);
+  }
+  drawnLens();
+  const ground = new LineSegments2(shaky(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-7, 0, .76), new THREE.Vector3(7, 0, .76)])), pencil);
+  ground.userData.line = true; ground.raycast = () => {};
+  set.add(ground);
+}
+
+/* ---------- the third booth: a Frutiger Aero computer ---------- */
+// the meadow-under-water picture, embedded so it also loads from file://
+const backdropImage = new Image(); backdropImage.src = window.AERO_BG;
+await backdropImage.decode();
+const AERO = '"Segoe UI", "Open Sans", sans-serif';
+// sky, clouds, rolling hills and bubbles; `ground` is where the far hill starts, as a share of the height
+function meadow(x, w, h, ground = .62) {
+  const sky = x.createLinearGradient(0, 0, 0, h * ground);
+  sky.addColorStop(0, '#1b7fd6'); sky.addColorStop(1, '#d6f3ff');
+  x.fillStyle = sky; x.fillRect(0, 0, w, h);
+  const u = Math.min(w, h);
+  for (const [cx, cy, r] of [[.18, .2, .09], [.62, .12, .07], [.86, .3, .1]]) {
+    for (const [dx, dy, k] of [[-1, .2, .7], [0, 0, 1], [1, .25, .75], [.45, -.35, .7]]) {
+      const px = w * cx + dx * u * r, py = h * cy + dy * u * r, puff = x.createRadialGradient(px, py, 0, px, py, u * r * k);
+      puff.addColorStop(0, '#ffffffee'); puff.addColorStop(.6, '#ffffffaa'); puff.addColorStop(1, '#ffffff00');
+      x.fillStyle = puff; x.beginPath(); x.arc(px, py, u * r * k, 0, 7); x.fill();
+    }
+  }
+  for (const [lift, from, to, bend] of [[0, '#a6e04a', '#3f9e22', .1], [.12, '#7fd13a', '#1f7a1c', -.08]]) {
+    const top = h * (ground + lift), green = x.createLinearGradient(0, top - h * .1, 0, h);
+    green.addColorStop(0, from); green.addColorStop(1, to);
+    x.fillStyle = green; x.beginPath(); x.moveTo(0, top);
+    x.bezierCurveTo(w * .3, top - h * bend, w * .65, top + h * bend, w, top - h * bend * .6);
+    x.lineTo(w, h); x.lineTo(0, h); x.fill();
+  }
+}
+function bubble(x, cx, cy, r) {
+  const skin = x.createRadialGradient(cx, cy, r * .4, cx, cy, r);
+  skin.addColorStop(0, '#ffffff08'); skin.addColorStop(.85, '#bfeaff55'); skin.addColorStop(1, '#ffffffcc');
+  x.fillStyle = skin; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+  x.fillStyle = '#ffffffdd'; x.beginPath(); x.ellipse(cx - r * .38, cy - r * .45, r * .28, r * .15, -.7, 0, 7); x.fill();
+}
+const bubbles = (x, w, h, n, seed = 1) => {
+  for (let i = 0; i < n; i++) { const r = k => { const v = Math.sin((seed + i) * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v); }; bubble(x, r(1) * w, r(2) * h, (.012 + r(3) * .04) * Math.min(w, h)); }
+};
+// glossy glass button or bar
+function gel(x, l, t, w, h, radius, from, to) {
+  const body = x.createLinearGradient(0, t, 0, t + h); body.addColorStop(0, from); body.addColorStop(1, to);
+  x.beginPath(); x.roundRect(l, t, w, h, radius); x.fillStyle = body; x.fill();
+  const shine = x.createLinearGradient(0, t, 0, t + h * .5); shine.addColorStop(0, '#ffffffcc'); shine.addColorStop(1, '#ffffff22');
+  x.beginPath(); x.roundRect(l + 3, t + 3, w - 6, h * .45, radius * .8); x.fillStyle = shine; x.fill();
+}
+// a window from an old desktop: title bar and its three buttons
+function windowBar(x, w, h, name) {
+  gel(x, 0, 0, w, h, 0, '#8fd0ff', '#1765c0');
+  x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `600 ${h * .55}px ${AERO}`; x.fillText(name, h * .4, h / 2);
+  for (const [i, [mark, from, to]] of [['×', '#ff9a8a', '#c4301c'], ['□', '#cfe9ff', '#3d86cf'], ['–', '#cfe9ff', '#3d86cf']].entries()) {
+    const l = w - h * (i + 1) * .95;
+    gel(x, l, h * .14, h * .82, h * .72, h * .14, from, to);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(mark, l + h * .41, h / 2);
+  }
+}
+let aeroMats, monitor, floppy, diskLine;
+const twinkles = [];   // the sparkles on the diary cover
+const drifting = [];   // [bubble, its resting height]
+// the colours of the bubble kit's film texture, top to bottom
+const rainbowStrip = new Image(); rainbowStrip.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAABACAIAAABUc4oXAAAAt0lEQVR4nB3IQU7DMBBAUc9PbMduGtiy4ADc/yRcAokuQJESp7WdGURXX++7z4833l8T8uJgcUgWxhn69c6QBaaBITna5YAoEAQXHI98okERb6gXavr/goyG80LpIz+aKS1y1MDaB+5HYrOBXzW26lm7Yz2Vb/XcWuRmJ3FfmPeFdCSmemU6EmmfCQ/wJSAlkUsnnI5RFW9GrEpsyqgO+vl0aIZ0Ze6Fi20kt5GtkHUj2v7sXL/+AEPPWKfvjTzVAAAAAElFTkSuQmCC';
+await rainbowStrip.decode();
+const rainbow = (() => {
+  const c = document.createElement('canvas'); c.width = 1; c.height = 64;
+  const x = c.getContext('2d'); x.drawImage(rainbowStrip, 0, 0);
+  return Array.from({ length: 64 }, (_, i) => x.getImageData(0, i, 1, 1).data.slice(0, 3).join(','));
+})();   // mesh -> material, plus the parts only the computer has
+const DISK = V(-.4, .49, .43), LEAN = 1.05,   // propped up, so the keyboard does not hide it
+      DRIVE = V(-.4, .756, .66);
+function restDisk() { floppy.scale.setScalar(1.2); floppy.position.copy(DISK); floppy.rotation.set(LEAN, 0, 0); floppy.visible = true; }
+function aeroUp() {
+  // matcap: gloss that does not pick up the warm lamps of the booth two doors down
+  const gloss = paint(256, 256, x => {
+    const body = x.createRadialGradient(100, 80, 10, 128, 128, 140);
+    body.addColorStop(0, '#ffffff'); body.addColorStop(.45, '#e4e8ee'); body.addColorStop(.8, '#9aa6b5'); body.addColorStop(1, '#dfe9f5');
+    x.fillStyle = body; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = '#fffffff0'; x.beginPath(); x.ellipse(88, 62, 40, 20, -.6, 0, 7); x.fill();
+  });
+  const plastic = (color, extra) => new THREE.MeshMatcapMaterial({ color, matcap: gloss, fog: false, ...extra });
+  const picture = (map, extra) => new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false, ...extra });
+  const shell = plastic('#f3f7fb'), aqua = plastic('#38b6ea'), chrome = plastic('#c3d3e6'), lime = plastic('#86d62c'), grey = plastic('#5d7288');
+  aeroMats = new Map();
+  const skip = new Set([screen, led, lamp, paper, card, ...card.children, ...invite.children]);
+  const meshes = [];
+  set.traverse(o => { if (o.isMesh && !o.userData.line && !skip.has(o)) meshes.push(o); });
+  for (const o of meshes) {
+    const { size } = o.userData;
+    const original = looks.get(o)?.real ?? o.material;
+    let m = original === brass ? chrome : original === dark ? grey : original === white ? white : shell;
+    // the picture replaces wall, floor and wainscot
+    if (o === wall || o === floor || o === under || o === drawnSlot || size?.[0] === 14) m = new THREE.MeshBasicMaterial({ visible: false });
+    aeroMats.set(o, m);
+  }
+
+  // no booth at all here: a see-through aqua all-in-one like the one in the user's picture, a printer beside it
+  const extra = (geo, m, x, y, z, parent = booth) => {
+    const o = add(new THREE.Mesh(geo, m), x, y, z, parent);
+    o.userData.only = 'aero'; o.visible = false; o.castShadow = o.receiveShadow = false; o.raycast = () => {};
+    aeroMats.set(o, m);
+    return o;
+  };
+  const block = (w, h, d, m, x, y, z, parent, radius = .05) => extra(new RoundedBoxGeometry(w, h, d, 6, Math.min(radius, w / 2.1, h / 2.1, d / 2.1)), m, x, y, z, parent);
+  const teal = plastic('#19b9c4'), ice = plastic('#e6f6fb'), ink = plastic('#2b3352');
+  const clear = plastic('#14b8c8', { transparent: true, opacity: .9, side: THREE.DoubleSide }), pane = plastic('#dff8ff', { transparent: true, opacity: .6 });
+  const led2 = new THREE.MeshBasicMaterial({ color: '#8dff6a', toneMapped: false });
+  const mesh2 = picture(paint(256, 256, x => {
+    x.fillStyle = '#1aa9b6'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#075f6b';
+    for (let row = 0; row < 16; row++) for (let col = 0; col < 16; col++) { x.beginPath(); x.arc(col * 17 + (row % 2) * 8, row * 17, 5, 0, 7); x.fill(); }
+  }));
+  // the picture behind everything; mirrored to both sides so wide windows are filled too
+  const view = picture(paint(backdropImage.width * 3, backdropImage.height * 2.6, x => {
+    const one = backdropImage.width, tall = backdropImage.height;
+    x.drawImage(backdropImage, one, 0);
+    for (const edge of [one, 2 * one]) { x.save(); x.translate(edge, 0); x.scale(-1, 1); x.drawImage(backdropImage, edge === one ? 0 : -one, 0); x.restore(); }
+    // further down, only the grass and water again and again, turned over every other time (never the sky)
+    const band = .4 * tall, grass = document.createElement('canvas'); grass.width = 3 * one; grass.height = band;
+    grass.getContext('2d').drawImage(x.canvas, 0, tall - band, 3 * one, band, 0, 0, 3 * one, band);
+    for (let n = 0; n < 4; n++) { x.save(); x.translate(0, tall + (n + (n % 2 ? 0 : 1)) * band); x.scale(1, n % 2 ? 1 : -1); x.drawImage(grass, 0, 0); x.restore(); }
+  }));
+  const high = 12 * backdropImage.height / (backdropImage.width * 3);
+  // wider than the picture itself: it carries on mirrored, so very wide windows never run out
+  const sheet = new THREE.PlaneGeometry(24, high * 2.6), uv = sheet.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) - .5) * 2 + .5);
+  view.map.wrapS = THREE.MirroredRepeatWrapping;
+  extra(sheet, view, 0, 1.45 - high * .8, -1.55, set);
+  // glass desk
+  block(3.1, .07, 1.4, pane, -.25, .285, .32, booth, .03);
+  for (const x of [-1.72, 1.2]) for (const z of [-.28, .92]) block(.06, .5, .06, chrome, x, .01, z, booth, .025);
+  // the computer: pearly face, then the round translucent back with the works showing faintly through
+  monitor = block(1.66, 1.82, .26, ice, -.4, 1.47, .17, booth, .26);
+  monitor.raycast = THREE.Mesh.prototype.raycast;
+  const dome = (m, sx, sy, sz) => extra(new THREE.SphereGeometry(1, 48, 32, Math.PI, Math.PI), m, -.4, 1.47, .1).scale.set(sx, sy, sz);
+  dome(grey, .48, .52, .68);
+  dome(plastic('#8ff3f4', { transparent: true, opacity: .45 }), .68, .74, .86);   // light caught inside the shell
+  dome(clear, .85, .93, 1.06);   // no wider than the face, or one can see into it
+  block(1.72, 1.86, .07, teal, -.4, 1.47, .08, booth, .035).geometry = new RoundedBoxGeometry(1.72, 1.88, .1, 6, .048);
+  // chin: two speakers, the drive slot between them, the power light
+  for (const side of [-1, 1]) {
+    extra(new THREE.CircleGeometry(.14, 48), mesh2, -.4 + side * .6, .79, .302);
+    extra(new THREE.TorusGeometry(.14, .018, 12, 48), teal, -.4 + side * .6, .79, .302);
+  }
+  extra(new THREE.CircleGeometry(.03, 32), led2, -.08, .79, .303);
+  extra(new THREE.TorusGeometry(.042, .01, 10, 32), chrome, -.08, .79, .303);
+  // a 3.5 inch drive as on a real machine (reader coordinates, so the light and the disk line up with it):
+  // bezel, recessed slot a little wider than the disk, dust flap, finger scoop, eject button
+  const bezel2 = plastic('#d8d3c4'), shade = plastic('#a9a393'), black = new THREE.MeshBasicMaterial({ color: '#14161c', toneMapped: false });
+  block(.12, .058, .012, bezel2, 0, -.018, .002, reader, .004);
+  block(.092, .016, .004, shade, 0, -.012, .007, reader, .002);    // the recess around the slot
+  block(.086, .0095, .004, black, 0, -.012, .0082, reader, .001);  // the opening
+  block(.03, .018, .004, shade, 0, -.0235, .0072, reader, .006);   // finger scoop
+  block(.084, .0022, .002, grey, 0, -.0087, .0108, reader, .001);  // flap, tipped just inside the top edge
+  block(.022, .008, .008, bezel2, .038, -.037, .009, reader, .002);
+  block(.022, .0014, .002, shade, .038, -.0418, .012, reader, .0005);
+  // printer
+  block(.62, .93, .52, ice, .675, .8, .42, booth, .14);
+  block(.54, .16, .38, clear, .675, 1.29, .36, booth, .07);
+  block(.4, .3, .025, shell, .675, 1.45, .2, booth, .012).rotation.x = -.25;
+  // keyboard: translucent teal case, graphite keys in a real layout with their legends, number pad
+  const board = new THREE.Group(); board.position.set(-.56, .365, .8); board.rotation.x = .15; booth.add(board);
+  const U = .054, D = .052, WIDE = 19.3, graphite = plastic('#353d4d');
+  block(WIDE * U + .06, .05, 6 * D + .06, clear, 0, 0, 0, board, .024);
+  block(WIDE * U + .02, .03, 6 * D + .02, ice, 0, .016, 0, board, .012);
+  // [legend, width in keys]
+  const run = names => names.split(' ').map(n => [n, 1]);
+  const main = [
+    [['esc', 1.6], ...run('F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11'), ['F12', 1.9]],
+    [...run('` 1 2 3 4 5 6 7 8 9 0 - ='), ['delete', 1.5]],
+    [['tab', 1.5], ...run('Q W E R T Y U I O P [ ] \\')],
+    [['caps', 1.75], ...run("A S D F G H J K L ; '"), ['return', 1.75]],
+    [['shift', 2.25], ...run('Z X C V B N M , . /'), ['shift', 2.25]],
+    [['ctrl', 1.5], ['alt', 1.25], ['cmd', 1.5], ['', 6], ['cmd', 1.5], ['alt', 1.25], ['ctrl', 1.5]],
+  ];
+  const pad = [run('clr = / *'), run('7 8 9 -'), run('4 5 6 +'), run('1 2 3 ↵'), [['0', 2], ...run('. ,')]];
+  const legends = document.createElement('canvas'); legends.width = WIDE * 80; legends.height = 6 * 80;
+  const ink2 = legends.getContext('2d'); ink2.fillStyle = '#e8f6ff'; ink2.textAlign = 'center'; ink2.textBaseline = 'middle';
+  const place = (keys, row, from) => keys.reduce((at, [name, wide]) => {
+    const x = (at + wide / 2 - WIDE / 2) * U, z = (row - 2.5) * D;
+    block(wide * U - .007, .022, D - .007, graphite, x, .04, z, board, .007);
+    ink2.font = `600 ${name.length > 1 ? 24 : 36}px ${AERO}`; ink2.fillText(name, (at + wide / 2) * 80, row * 80 + 40);
+    return at + wide;
+  }, from);
+  main.forEach((keys, row) => place(keys, row, .1));
+  pad.forEach((keys, row) => place(keys, row + 1, 15.2));
+  const map = new THREE.CanvasTexture(legends); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  extra(new THREE.PlaneGeometry(WIDE * U, 6 * D), picture(map, { transparent: true }), 0, .0525, 0, board).rotation.x = -Math.PI / 2;
+  const puck = (m, y, sy) => extra(new THREE.SphereGeometry(.1, 32, 20), m, .16, y, .72).scale.set(1, sy, 1.15);
+  puck(clear, .37, .42); puck(ice, .39, .34);
+  extra(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(.16, .345, .61), V(.27, .33, .5), V(.14, .34, .38), V(-.08, .36, .31)]), 32, .008, 8), ice, 0, 0, 0);
+  // a 3.5 inch disk lying ready on the desk
+  floppy = new THREE.Group(); booth.add(floppy);
+  block(.16, .014, .165, plastic('#3a5bff'), 0, 0, 0, floppy, .006).raycast = THREE.Mesh.prototype.raycast;
+  block(.085, .004, .055, chrome, .008, .008, -.05, floppy, .002);
+  block(.022, .005, .038, ink, .03, .009, -.05, floppy, .001);
+  extra(new THREE.PlaneGeometry(.12, .075), picture(paint(256, 160, x => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 160); x.fillStyle = '#ff6fbd'; x.fillRect(0, 0, 256, 34);
+    x.fillStyle = '#2b3352'; x.textAlign = 'center'; x.font = `700 54px ${AERO}`; x.fillText('PHOTOS', 128, 110);
+  })), 0, .0085, .035, floppy).rotation.x = -Math.PI / 2;
+  const rounded = (path, w, h, r) => {
+    path.moveTo(-w + r, -h); path.lineTo(w - r, -h); path.quadraticCurveTo(w, -h, w, -h + r); path.lineTo(w, h - r);
+    path.quadraticCurveTo(w, h, w - r, h); path.lineTo(-w + r, h); path.quadraticCurveTo(-w, h, -w, h - r); path.lineTo(-w, -h + r);
+    path.quadraticCurveTo(-w, -h, -w + r, -h); return path;
+  };
+  const edge2 = rounded(new THREE.Shape(), .093, .0955, .016); edge2.holes.push(rounded(new THREE.Path(), .081, .0835, .008));
+  diskLine = new THREE.Group(); diskLine.visible = false; floppy.add(diskLine);
+  extra(new THREE.ShapeGeometry(edge2), new THREE.MeshBasicMaterial({ color: '#fff', toneMapped: false, side: THREE.DoubleSide }), 0, .008, 0, diskLine).rotation.x = -Math.PI / 2;
+  block(.2, .08, .08, clear, -.4, .36, .455, booth, .02);   // its little stand
+  restDisk();
+
+  // y2k things: flat stickers with a white edge
+  const shape = {
+    star: x => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 48 : 112; x[i ? 'lineTo' : 'moveTo'](128 + r * Math.cos(a), 134 + r * Math.sin(a)); } },
+    heart: x => { x.moveTo(128, 224); x.bezierCurveTo(-20, 120, 40, 10, 128, 80); x.bezierCurveTo(216, 10, 276, 120, 128, 224); },
+    spark: x => { x.moveTo(128, 12); x.quadraticCurveTo(146, 110, 244, 128); x.quadraticCurveTo(146, 146, 128, 244); x.quadraticCurveTo(110, 146, 12, 128); x.quadraticCurveTo(110, 110, 128, 12); },
+  };
+  const stick = (kind, top, low, size) => extra(new THREE.PlaneGeometry(size, size), picture(paint(256, 256, x => {
+    const g = x.createLinearGradient(0, 20, 0, 236); g.addColorStop(0, top); g.addColorStop(1, low);
+    x.beginPath(); shape[kind](x); x.closePath(); x.lineJoin = 'round';
+    x.lineWidth = 22; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = g; x.fill();
+    x.fillStyle = '#ffffffaa'; x.beginPath(); x.ellipse(96, 100, 22, 12, -.6, 0, 7); x.fill();
+  }), { transparent: true, alphaTest: .05 }), 0, 0, 0);
+  const pink = ['#ffb3e0', '#ff3fa4'], lilac = ['#e3c8ff', '#9a6bff'], lemon = ['#fff6a8', '#ffc21a'], aquas = ['#c2fbff', '#14b8c8'];
+
+  // desk top (its surface is at .32)
+  for (const [kind, c, size, x, z, turn] of [
+    ['heart', pink, .15, -1.62, .84, .4], ['star', lilac, .17, -1.66, .68, -.3], ['spark', lemon, .12, .3, .46, .2], ['star', aquas, .11, 1.14, .72, .5],
+  ]) { const o = stick(kind, ...c, size); o.position.set(x, .323, z); o.rotation.set(-Math.PI / 2, 0, turn); }
+  // two CDs lying flat: one shiny side up, one burnt at home with a marker label
+  const disc = draw => picture(paint(512, 512, x => {
+    x.translate(256, 256);
+    const ring = (r, style, width) => { x.beginPath(); x.arc(0, 0, r, 0, 7); x.strokeStyle = style; x.lineWidth = width; x.stroke(); };
+    x.beginPath(); x.arc(0, 0, 254, 0, 7); x.clip();
+    draw(x, ring);
+    x.fillStyle = '#e8eef2'; x.beginPath(); x.arc(0, 0, 80, 0, 7); x.fill();   // clear plastic hub
+    ring(80, '#9aa5ae', 4); ring(62, '#ffffff', 7); ring(46, '#aeb8c0', 3); ring(34, '#8d98a1', 4); ring(251, '#aab4bd', 5);
+  }), { transparent: true });
+  const silver = disc((x, ring) => {
+    x.fillStyle = '#c3cad1'; x.fillRect(-256, -256, 512, 512);
+    // light falls in two narrow opposite fans, faintly split into colours
+    const g = x.createConicGradient(-.9, 0, 0);
+    for (const at of [0, .5]) [[0, '#c3cad100'], [.04, '#e7b9d8aa'], [.07, '#f4efbf'], [.09, '#ffffff'], [.11, '#bfeadb'], [.14, '#b9ccf0aa'], [.19, '#c3cad100'], [.3, '#8f99a355'], [.42, '#c3cad100']]
+      .forEach(([t, c]) => g.addColorStop(at + t, c));
+    x.fillStyle = g; x.fillRect(-256, -256, 512, 512);
+    for (let r = 86; r < 248; r += 4) ring(r, r % 12 ? '#ffffff22' : '#55606a22', 1);
+  });
+  const burnt = disc((x, ring) => {
+    const g = x.createLinearGradient(-200, -200, 200, 200); g.addColorStop(0, '#f4f6f8'); g.addColorStop(1, '#cfd6dc');
+    x.fillStyle = g; x.fillRect(-256, -256, 512, 512); ring(236, '#b8c1c9', 3);
+    x.fillStyle = '#23408e'; x.textAlign = 'center'; x.rotate(-.08);
+    x.font = '74px "Caveat Brush", cursive'; x.fillText('summer mix', 0, -122); x.font = '48px "Caveat Brush", cursive'; x.fillText('2004 ♡', 0, 158);
+  });
+  for (const [m, x, y, z, turn] of [[silver, -1.6, .322, .36, .6], [burnt, -1.4, .327, .56, .35]]) extra(new THREE.RingGeometry(.021, .165, 64), m, x, y, z).rotation.set(-Math.PI / 2, 0, turn);
+  // pink flip phone, open
+  const bubblegum = plastic('#ff6fbd'), phone = new THREE.Group(); phone.position.set(-1.36, .338, .2); phone.rotation.y = .45; booth.add(phone);
+  block(.16, .035, .22, bubblegum, 0, 0, .1, phone, .016);
+  for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) block(.028, .01, .024, ice, -.04 + col * .04, .02, .08 + row * .037, phone, .004);
+  const lid = new THREE.Group(); lid.position.set(0, .01, -.012); lid.rotation.x = -.28; phone.add(lid);
+  block(.16, .24, .03, bubblegum, 0, .12, 0, lid, .014);
+  extra(new THREE.PlaneGeometry(.12, .16), picture(paint(120, 160, x => {
+    const g = x.createLinearGradient(0, 0, 0, 160); g.addColorStop(0, '#7fd4ff'); g.addColorStop(1, '#e9fbff'); x.fillStyle = g; x.fillRect(0, 0, 120, 160);
+    x.fillStyle = '#ff3fa4'; x.textAlign = 'center'; x.font = `700 30px ${AERO}`; x.fillText('hi ♥', 60, 90);
+  })), 0, .125, .017, lid);
+  extra(new THREE.SphereGeometry(.022, 16, 12), chrome, .085, .045, 0, lid);
+  // lime MP3 player
+  block(.13, .03, .2, plastic('#a6e83c'), 1.1, .338, .45, booth, .014).rotation.y = -.35;
+  const face = extra(new THREE.PlaneGeometry(.085, .065), picture(paint(128, 96, x => { x.fillStyle = '#bfe8ff'; x.fillRect(0, 0, 128, 96); x.fillStyle = '#23507a'; x.font = `600 34px ${AERO}`; x.fillText('♪ 01', 18, 60); })), 1.122, .355, .392);
+  face.rotation.set(-Math.PI / 2, 0, -.35);
+  const wheel = extra(new THREE.RingGeometry(.012, .038, 32), ice, 1.085, .355, .5); wheel.rotation.x = -Math.PI / 2;
+  // a glittery diary, shut with its elastic band
+  const diary = new THREE.Group(); diary.position.set(.6, .345, .82); diary.rotation.y = -.3; booth.add(diary);
+  block(.25, .036, .31, ice, .006, 0, 0, diary, .008);   // the pages
+  block(.26, .01, .32, plastic('#ff86cf'), 0, .022, 0, diary, .004);
+  block(.26, .01, .32, plastic('#ff86cf'), 0, -.022, 0, diary, .004);
+  block(.028, .058, .32, plastic('#ff5fb8'), -.126, 0, 0, diary, .012);   // spine
+  extra(new THREE.PlaneGeometry(.25, .31), picture(paint(400, 496, x => {
+    const g = x.createLinearGradient(0, 0, 400, 496);
+    ['#ff9ad8', '#d9a6ff', '#9fdcff', '#ffc2ea', '#ff86cf'].forEach((c, i) => g.addColorStop(i / 4, c));
+    x.fillStyle = g; x.fillRect(0, 0, 400, 496);
+    let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) { x.fillStyle = ['#ffffff', '#fff3a0', '#ffffffaa', '#c8fbff'][i % 4]; const r = 1 + rand() * rand() * 5; x.fillRect(rand() * 400, rand() * 496, r, r); }
+    x.fillStyle = '#fff'; x.strokeStyle = '#e8358f'; x.lineWidth = 10; x.lineJoin = 'round'; x.textAlign = 'center'; x.font = '84px "Caveat Brush", cursive';
+    for (const [t, y] of [['my', 190], ['diary', 275]]) { x.strokeText(t, 200, y); x.fillText(t, 200, y); }
+    x.font = '70px serif'; x.fillText('♥', 200, 370);
+    x.fillStyle = '#b06bff'; x.fillRect(318, 0, 22, 496);   // elastic band
+  })), 0, .028, 0, diary).rotation.x = -Math.PI / 2;
+  for (const [x, z, size] of [[-.07, -.1, .08], [.09, .03, .055], [-.05, .11, .045]]) {
+    const o = stick('spark', '#ffffff', '#fff3a0', size); diary.add(o); o.position.set(x, .032, z); o.rotation.x = -Math.PI / 2;
+    twinkles.push(o);
+  }
+  // earphones, plugged into the player, their cable looped on the desk
+  const cord = pts => extra(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, z, y = .327]) => V(x, y, z))), 80, .006, 8), ice, 0, 0, 0);
+  cord([[1.12, .54, .34], [1.17, .66], [1.02, .7], [.93, .62], [1.0, .56], [1.09, .66], [1.02, .8]]);
+  cord([[1.02, .8], [.94, .84], [.9, .9, .34]]);
+  cord([[1.02, .8], [1.07, .88], [1.14, .9, .34]]);
+  for (const [x, z] of [[.9, .9], [1.14, .9]]) {
+    extra(new THREE.SphereGeometry(.032, 24, 16), ice, x, .35, z);
+    extra(new THREE.TorusGeometry(.019, .006, 10, 24), bubblegum, x, .377, z).rotation.x = Math.PI / 2;
+  }
+  // bead bracelet
+  const beads = ['#ff6fbd', '#ffd93b', '#7be0ff', '#b98cff', '#a6e83c'].map(c => plastic(c)), bead = new THREE.SphereGeometry(.022, 16, 12);
+  for (let i = 0; i < 18; i++) extra(bead, beads[i % 5], -1.35 + .11 * Math.cos(i / 18 * 7), .342, .8 + .06 * Math.sin(i / 18 * 7));
+  // soap bubbles like the ones in the picture: crisp white rim, glassy blue inside,
+  // a breath of the kit's rainbow film just within the edge
+  const soap = picture(paint(1024, 1024, x => {
+    const disc = (fill, r = 500) => { x.fillStyle = fill; x.beginPath(); x.arc(512, 512, r, 0, 7); x.fill(); };
+    const film = x.createConicGradient(-2.2, 512, 512);
+    for (let i = 0; i <= 32; i++) film.addColorStop(i / 32, `rgb(${rainbow[(i * 4) % 64]})`);
+    disc(film);
+    x.globalCompositeOperation = 'destination-in';
+    const band = x.createRadialGradient(512, 512, 0, 512, 512, 500);
+    for (const [at, a] of [[0, 0], [.7, 0], [.86, .34], [.96, .42], [1, 0]]) band.addColorStop(at, `rgba(0,0,0,${a})`);
+    disc(band);
+    x.globalCompositeOperation = 'source-over';
+    const body = x.createRadialGradient(512, 512, 0, 512, 512, 500);
+    body.addColorStop(0, '#ffffff05'); body.addColorStop(.65, '#dff4ff1c'); body.addColorStop(.9, '#e8f8ff66'); body.addColorStop(1, '#ffffffcc');
+    disc(body);
+    x.lineCap = 'round';
+    const arc = (r, from, to, width, colour) => { x.strokeStyle = colour; x.lineWidth = width; x.beginPath(); x.arc(512, 512, r, from, to); x.stroke(); };
+    arc(492, 0, 7, 15, '#ffffff');                                              // the rim
+    arc(416, 3.45, 4.45, 58, '#ffffff'); arc(416, 4.68, 4.82, 44, '#ffffff');   // window light, top left
+    arc(436, .35, 1.2, 28, '#ffffffd0'); arc(462, 1.9, 2.5, 14, '#ffffff99');   // reflections below
+  }), { transparent: true, depthWrite: false });
+  for (const [x, y, z, r] of [[-1.85, 2.3, .2, .46], [-1.55, 1.05, .9, .22], [-1.0, 2.75, -.3, .2], [1.55, 2.25, .5, .38], [1.75, 1.15, .8, .2], [.8, 2.85, 0, .24], [-2.75, 1.45, -.2, .3], [2.75, 1.85, -.2, .32]])
+    drifting.push([extra(new THREE.PlaneGeometry(2 * r, 2 * r), soap, x, y, z, set), y]);
+}
+
+/* ---------- left of the vintage booth: the same cabinet, dressed for Christmas ---------- */
+let xmasMats, snowfall;
+function xmasUp() {
+  xmasMats = new Map();
+  const rand = (() => { let n = 7; return () => (n = (n * 16807) % 2147483647) / 2147483647; })();
+  const paintMat = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: .55, ...extra });
+  const picture = map => new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false });
+  const tex = c => picture(c).map;
+  const pine = new THREE.MeshPhysicalMaterial({ map: tex(paint(512, 512, x => {
+    x.fillStyle = '#1d5b3f'; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 700; i++) { x.strokeStyle = rand() > .5 ? '#2a7251' : '#144330'; x.globalAlpha = .5; x.lineWidth = 1 + rand() * 3; const px = rand() * 512, py = rand() * 512; x.beginPath(); x.moveTo(px, py); x.bezierCurveTo(px + 6, py + 40, px - 6, py + 80, px, py + 130); x.stroke(); }
+    x.globalAlpha = 1;
+  })), bumpMap: woodRelief, bumpScale: 1, roughness: .5, clearcoat: .4 });
+  const candy = new THREE.MeshPhysicalMaterial({ map: tex(paint(512, 512, x => {
+    for (let i = 0; i < 12; i++) { x.fillStyle = i % 2 ? '#f4ede4' : '#b3121f'; x.fillRect(i * 512 / 12, 0, 512 / 12 + 1, 512); }
+  })), vertexColors: true, roughness: .9, sheen: .4, sheenColor: '#ffffff', side: THREE.DoubleSide });
+  const redTrim = paintMat('#b3121f', { roughness: .35 });
+  const night = picture(paint(2048, 1024, x => {
+    const g = x.createLinearGradient(0, 0, 0, 1024); g.addColorStop(0, '#060d26'); g.addColorStop(1, '#27477a'); x.fillStyle = g; x.fillRect(0, 0, 2048, 1024);
+    x.fillStyle = '#fff'; for (let i = 0; i < 500; i++) { x.globalAlpha = .3 + rand() * .7; x.beginPath(); x.arc(rand() * 2048, rand() * 800, .8 + rand() * rand() * 3.5, 0, 7); x.fill(); }
+    x.globalAlpha = 1; x.beginPath(); x.arc(1240, 210, 60, 0, 7); x.fillStyle = '#fdf6dc'; x.fill();
+    for (const [base, color, tall] of [[900, '#16365c', 210], [970, '#0e2746', 290]])
+      for (let px = -40; px < 2100; px += 70 + rand() * 90) {
+        const h = tall * (.55 + rand() * .45); x.fillStyle = color;
+        for (let k = 0; k < 3; k++) { const top = base - h + k * h * .22; x.beginPath(); x.moveTo(px, top); x.lineTo(px + h * (.16 + k * .05), top + h * .48); x.lineTo(px - h * (.16 + k * .05), top + h * .48); x.fill(); }
+      }
+  }));
+  const snowMap = tex(paint(512, 512, x => {
+    x.fillStyle = '#e9f1fa'; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1800; i++) { x.fillStyle = rand() > .5 ? '#ffffff' : '#c9d9ec'; x.beginPath(); x.arc(rand() * 512, rand() * 512, 1 + rand() * 4, 0, 7); x.fill(); }
+  }));
+  snowMap.wrapS = snowMap.wrapT = THREE.RepeatWrapping; snowMap.repeat.set(5, 5);
+  const snow = paintMat('#ffffff', { map: snowMap, roughness: .9 });
+  const signs = { 'The Red Curtain': 'Merry Booth', 'Photographs · 4 Poses': 'let it snow', 'Thank You': 'Happy Holidays', 'Card': 'Letter' };
+
+  // every surface gets its own copy, so it can be clipped to this room
+  const copies = new Map();
+  const copyOf = m => copies.get(m) || copies.set(m, m.clone()).get(m);
+  for (const [o] of looks) {
+    const original = looks.get(o).real, { text, size, dim } = o.userData;
+    let m = original === wood ? pine : original === brass ? redTrim : copyOf(original);
+    if (o === curtain) m = candy;
+    else if (o === wall) m = night;
+    else if (o === floor) m = snow;
+    else if (o === under) m = new THREE.MeshBasicMaterial({ color: '#b9cbe2', fog: false });
+    else if (size?.[0] === 14) m = size[1] > .5 ? snow : redTrim;
+    else if (text) { m = original.clone(); m.map = label(signs[text] || text, ...dim, { font: DISPLAY, size: o.userData.size * 1.05, color: '#fff4dc', bg: text === 'The Red Curtain' || text === 'Look Here' ? undefined : '#8e1018' }).material.map; }
+    xmasMats.set(o, m);
+  }
+
+  // decorations
+  const extra = (geo, m, x, y, z, parent = booth) => {
+    const o = add(new THREE.Mesh(geo, m), x, y, z, parent);
+    o.userData.only = 'xmas'; o.visible = false; o.raycast = () => {};
+    xmasMats.set(o, m);
+    return o;
+  };
+  const ball = (r, m, x, y, z, parent) => extra(new THREE.SphereGeometry(r, 20, 14), m, x, y, z, parent);
+  const block = (w, h, d, m, x, y, z, parent, r = .03) => extra(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), m, x, y, z, parent);
+  const white = paintMat('#f6faff', { roughness: .85 }), green = paintMat('#1f6b45', { roughness: .8 }), leaf = paintMat('#2c8a57', { roughness: .8 });
+  // one warm yellow, each bulb in a soft halo
+  const bulbs = ['#ffd978', '#ffcb55', '#ffe39a', '#ffd166'].map(c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+  const halo = new THREE.SpriteMaterial({ map: tex(paint(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#ffc860cc'); g.addColorStop(.35, '#ffb84055'); g.addColorStop(1, '#ffa03000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); })), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const lit = (bulb, r) => { const glow = new THREE.Sprite(halo); glow.scale.setScalar(r * 7); glow.raycast = () => {}; bulb.add(glow); twinkles.push(bulb); return bulb; };
+  const wire = paintMat('#0f2a1f');
+  const lights = (points, gapBetween, parent = booth, r = .022) => {
+    const path = new THREE.CatmullRomCurve3(points.map(p => V(...p)), false, 'catmullrom', 0);
+    extra(new THREE.TubeGeometry(path, 120, .004, 6), wire, 0, 0, 0, parent);
+    const n = Math.round(path.getLength() / gapBetween);
+    for (let i = 0; i <= n; i++) { const p = path.getPointAt(i / n); lit(ball(r, bulbs[i % 4], p.x, p.y - r * .5, p.z + .008, parent), r); }
+  };
+  // snow lying on the roof and the sign, icicles under it
+  block(2.4, .09, 1.6, white, 0, 2.46, 0, booth, .045);
+  block(2.38, .06, .17, white, 0, 2.715, .68);
+  for (let i = 0; i < 17; i++) ball(.07 + rand() * .035, white, -1.12 + i * .14, 2.715, .7).scale.set(1.2, .55, 1);
+  const icicle = paintMat('#dff1ff', { roughness: .15, metalness: .2 });
+  for (let i = 0; i < 24; i++) { const len = .035 + rand() * .075; extra(new THREE.ConeGeometry(.014, len, 8), icicle, -1.1 + i * .096, 2.4 - len / 2, .735).rotation.x = Math.PI; }
+  lights([[-1.14, .15, .75], [-1.14, 1.2, .755], [-1.14, 2.38, .75]], .16);
+  lights([[1.14, .15, .75], [1.14, 1.2, .755], [1.14, 2.38, .75]], .16);
+  lights([[-1.12, 2.69, .75], [-.56, 2.63, .765], [0, 2.69, .75], [.56, 2.63, .765], [1.12, 2.69, .75]], .14);
+  // a wreath above the sign
+  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; ball(.045 + rand() * .018, i % 2 ? green : leaf, .185 * Math.cos(a), 2.92 + .185 * Math.sin(a), .7 + rand() * .04); }
+  for (let i = 0; i < 7; i++) ball(.022, redTrim, .19 * Math.cos(i * .9 + .4), 2.92 + .19 * Math.sin(i * .9 + .4), .765);
+  for (const side of [-1, 1]) extra(new THREE.ConeGeometry(.055, .15, 4), redTrim, side * .075, 2.735, .78).rotation.z = side * Math.PI / 2;
+  ball(.032, redTrim, 0, 2.735, .79);
+  // lights and holly round the screen inside
+  lights([[-.4, 1.68, .035], [-.4, 1.09, .035], [.4, 1.09, .035], [.4, 1.68, .035]], .1, panel, .008);
+  // the tree, with its star
+  const tree = new THREE.Group(); tree.position.set(-1.68, 0, .3); booth.add(tree);
+  extra(new THREE.CylinderGeometry(.07, .09, .25, 16), paintMat('#6b4226'), 0, .13, 0, tree);
+  [[.5, .62, .52], [.41, .55, .9], [.32, .48, 1.25], [.22, .42, 1.56]].forEach(([r, h, y]) => {
+    extra(new THREE.ConeGeometry(r, h, 28), green, 0, y, 0, tree);
+    extra(new THREE.TorusGeometry(r * .93, .022, 8, 36), white, 0, y - h / 2 + .02, 0, tree).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 9; i++) { const a = i * .7 + y * 3, down = .12 + rand() * .2, at = r * (1 - (.5 - down)) * .98; lit(ball(.026, bulbs[i % 4], at * Math.cos(a), y - h * down, at * Math.sin(a), tree), .026); }
+  });
+  const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .05 : .12; star[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a)); }
+  extra(new THREE.ExtrudeGeometry(star, { depth: .03, bevelEnabled: false }), bulbs[1], 0, 1.84, -.015, tree);
+  // presents
+  const gift = (x, z, s, body, ribbon) => {
+    block(s, s * .8, s, body, x, s * .4, z); block(s * 1.02, s * .82, s * .18, ribbon, x, s * .41, z); block(s * .18, s * .82, s * 1.02, ribbon, x, s * .41, z);
+    for (const side of [-1, 1]) extra(new THREE.TorusGeometry(s * .14, s * .035, 8, 20), ribbon, x + side * s * .12, s * .86, z).rotation.y = side * .6;
+  };
+  gift(-1.42, .88, .24, redTrim, white); gift(-1.82, .82, .18, green, redTrim); gift(1.38, .9, .2, white, redTrim);
+  // a snowman keeping the queue company
+  const man = new THREE.Group(); man.position.set(1.62, 0, .4); man.rotation.y = -.25; booth.add(man);
+  [[.28, .26], [.2, .66], [.145, .97]].forEach(([r, y]) => ball(r, white, 0, y, 0, man));
+  const coal = paintMat('#14161c');
+  for (const side of [-1, 1]) ball(.018, coal, side * .05, 1.01, .135, man);
+  for (const y of [.73, .64, .55]) ball(.02, coal, 0, y, .195, man);
+  extra(new THREE.ConeGeometry(.025, .12, 10), paintMat('#ff7a1a'), 0, .965, .19, man).rotation.x = Math.PI / 2;
+  extra(new THREE.TorusGeometry(.125, .032, 10, 30), redTrim, 0, .85, 0, man).rotation.x = Math.PI / 2;
+  block(.08, .22, .04, redTrim, .08, .74, .17, man).rotation.z = .2;
+  extra(new THREE.ConeGeometry(.12, .22, 24), redTrim, .02, 1.2, 0, man).rotation.z = -.25;
+  extra(new THREE.TorusGeometry(.105, .03, 10, 30), white, 0, 1.095, 0, man).rotation.x = Math.PI / 2;
+  ball(.04, white, .05, 1.31, 0, man);
+  // the payment here is a Christmas letter: an envelope with its flap, stamp and wax seal
+  const envelope = picture(paint(512, 384, x => {
+    x.fillStyle = '#f7eeda'; x.fillRect(0, 0, 512, 384);
+    x.strokeStyle = '#b3121f'; x.lineWidth = 18; x.setLineDash([34, 26]); x.strokeRect(12, 12, 488, 360); x.setLineDash([]);
+    x.strokeStyle = '#c9b58c'; x.lineWidth = 5; x.beginPath(); x.moveTo(20, 364); x.lineTo(212, 208); x.moveTo(492, 364); x.lineTo(300, 208); x.stroke();
+    x.fillStyle = '#efe2c4'; x.beginPath(); x.moveTo(20, 20); x.lineTo(256, 226); x.lineTo(492, 20); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = '#b3121f'; x.beginPath(); x.arc(256, 212, 46, 0, 7); x.fill();
+    x.fillStyle = '#f7eeda'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '52px serif'; x.fillText('\u2744', 256, 214);
+    x.fillStyle = '#1d5b3f'; x.font = '54px "Great Vibes", cursive'; x.fillText('Merry Christmas', 256, 318);
+  }));
+  extra(new THREE.PlaneGeometry(.108, .081), envelope, 0, .004, 0, card).rotation.x = -Math.PI / 2;
+
+  // snow falling in front of everything
+  const at = new Float32Array(700 * 3);
+  for (let i = 0; i < 700; i++) {
+    const x = -3.5 + rand() * 7, z = -1.3 + rand() * 3;
+    at.set([x, rand() * 3.6, Math.abs(x) < 1.3 && Math.abs(z) < .85 ? z + 1.75 : z], i * 3);   // never inside the booth
+  }
+  snowfall = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at, 3)),
+    new THREE.PointsMaterial({ size: .035, map: tex(paint(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, '#fff'); g.addColorStop(.6, '#ffffffcc'); g.addColorStop(1, '#ffffff00'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); })), transparent: true, depthWrite: false }));
+  snowfall.userData.only = 'xmas'; snowfall.visible = false; snowfall.raycast = () => {};
+  set.add(snowfall); xmasMats.set(snowfall, snowfall.material);
+}
+
+const THEMES = {
+  xmas: { title: 'Merry Booth', display: DISPLAY, body: '"Libre Caslon Text"', fg: '#fff4dc', screen: '#0f2f22', plate: '#163d2d', plateOn: '#1f5940', line: '#fff4dc77', on: '#fff', onInk: '#8e1018', sky: '#0b1630', xmas: true, tone: 'color', mock: ['#fff4dc', '#b3121f'],
+    frames: { holly: { name: 'Holly', bg: '#14503a', ink: '#fff4dc' }, berry: { name: 'Berry', bg: '#8e1018', ink: '#fff4dc' }, frost: { name: 'Snow', bg: '#eef4fb', ink: '#14503a' }, night: { name: 'Night', bg: '#14244a', ink: '#fff4dc' } } },
+  classic: { title: 'The Red Curtain', display: DISPLAY, body: '"Libre Caslon Text"', fg: '#f3e6cc', screen: '#0b0806', plate: '#16110e', plateOn: '#2c2520', line: '#f3e6cc55', on: '#fff', onInk: '#1f1710', sky: '#1a100c', tone: 'sepia', mock: ['#efe4cb', '#6d5a47'],
+    frames: { ivory: { name: 'Ivory', bg: '#efe4cb', ink: '#3a2618' }, noir: { name: 'Noir', bg: '#141110', ink: '#efe4cb' }, rouge: { name: 'Rouge', bg: '#7c1118', ink: '#efe4cb' }, vert: { name: 'Viridian', bg: '#1f3a30', ink: '#efe4cb' } } },
+  sketch: { title: 'Doodle Booth', display: HAND, body: HAND, fg: INK, screen: PAPER, plate: PAPER, plateOn: CORAL, line: INK, on: '#e4572e', onInk: PAPER, sky: PAPER, doodles: true, tone: 'mono', mock: [PAPER, CORAL],
+    frames: { ink: { name: 'Black', bg: INK, ink: PAPER }, paper: { name: 'White', bg: PAPER, ink: INK }, coral: { name: 'Coral', bg: CORAL, ink: INK } } },
+  aero: { title: 'Aero Booth', display: AERO, body: AERO, fg: '#0a3d66', screen: '#cfeefe', plate: '#ffffff', plateOn: '#c4ecff', line: '#2a86c8', on: '#37b34a', onInk: '#ffffff', sky: '#8fd0f5', aero: true, tone: 'color', mock: ['#ffffff', '#5aa9e0'],
+    frames: { sky: { name: 'Sky', bg: '#3ea6e8', ink: '#ffffff' }, lime: { name: 'Lime', bg: '#8ed63a', ink: '#ffffff' }, pearl: { name: 'Pearl', bg: '#eef7ff', ink: '#0a3d66' }, window: { name: 'Window', bg: '#ece9d8', ink: '#0a3d66', window: true } } },
+};
+let T = THEMES.classic;
+// next door, paper shows its true white instead of taking the warm lamps
+function unlit(m, on, base) {
+  m.color.set(on ? '#000' : base); m.emissive.set(on ? '#fff' : '#000');
+  m.emissiveMap = on ? m.map : null; m.toneMapped = !on; m.needsUpdate = true;
+}
+const ORDER = ['xmas', 'classic', 'sketch', 'aero'];   // left to right
+let active = 'classic', built = false;
+function dress(name) {
+  if (!looks) sketchUp();
+  if (!aeroMats) aeroUp();
+  if (!xmasMats) xmasUp();
+  const drawn = name === 'sketch', glossy = name === 'aero';
+  T = THEMES[name];
+  for (const [mesh, m] of looks) mesh.material = drawn ? m.sketch : m.real;
+  if (glossy) for (const [mesh, m] of aeroMats) mesh.material = m;
+  if (name === 'xmas') for (const [mesh, m] of xmasMats) mesh.material = m;
+  set.traverse(o => {
+    if (o.userData.line) o.visible = drawn;
+    if (o.userData.only) o.visible = o.userData.only === name;
+  });
+  // the computer keeps only the screen, camera, drive and print slot: everything else moves to a layer nobody looks at
+  const kept = new Set([screen, lens, lensRing, bezel, lamp, paper, slotPlate, slotCut]);
+  reader.traverse(o => { if (!glossy || o === led || o === outline || o.parent === outline) kept.add(o); });
+  reader.position.y = glossy ? .965 : .82;
+  led.position.set(...glossy ? [-.04, -.037, .01] : [.06, .032, .042]);
+  booth.traverse(o => o.layers.set(glossy && !o.userData.only && !kept.has(o) ? 1 : 0));
+  // and the screen turns to face the room, twice the size
+  panel.position.set(...glossy ? [-.4, -1.15, .3] : [.245, 0, 0]);
+  panel.rotation.y = glossy ? 0 : -Math.PI / 2;
+  panel.scale.setScalar(glossy ? 2 : 1);
+  booth.position.x = glossy ? AERO_X : 0;
+  inviteMats.forEach(m => m.color.set(drawn ? INK : '#fff'));
+  document.body.classList.toggle('sketch', drawn);
+  document.body.classList.toggle('aero', glossy);
+  document.body.classList.toggle('xmas', name === 'xmas');
+  card.material.visible = name !== 'xmas';   // the envelope stands in for the card and its chip
+  for (const part of card.children) if (!part.userData.only) part.visible = name !== 'xmas';
+  document.title = `${T.title} Photobooth`;
+  choice.frame = Object.keys(T.frames)[0];
+  choice.tone = T.tone;
+  choice.backdrop = 'meadow';
+  unlit(card.material, drawn, '#d8d2c4');
+  if ((drawn || glossy) && built) loadFaces();
+}
+sketchUp();
+aeroUp();
+xmasUp();
+dress(active); built = true;
+const markBooth = () => { for (const b of $('picker').children) b.toggleAttribute('aria-current', b.dataset.booth === active); };
+for (const b of $('picker').children) b.onclick = () => visit(b.dataset.booth);
+markBooth();
+// changing booths: a still of the one being left slides off and melts away
+async function visit(name) {
+  if (busy || view !== 'outside' || !name || name === active) return;
+  busy = true; hover = null;
+  const fade = $('fade');
+  fade.width = canvas.width; fade.height = canvas.height;
+  renderer.render(scene, camera);   // must be drawn in the same task it is copied
+  fade.getContext('2d').drawImage(canvas, 0, 0);
+  const by = Math.sign(ORDER.indexOf(name) - ORDER.indexOf(active));
+  const slide = k => {
+    const e = ease(k), feather = Math.min(1, k * 3) * 35;
+    pan = still ? 0 : -by * 1.8 * (1 - e);   // the new booth glides in from the side it lives on
+    fade.style.opacity = 1 - e;
+    fade.style.translate = still ? '' : `${-by * 45 * e}% 0`;   // while the old one leaves the other way
+    fade.style.maskImage = `linear-gradient(to ${by > 0 ? 'left' : 'right'}, transparent, #000 ${feather}%)`;
+  };
+  slide(0); fade.hidden = false;
+  active = name; markBooth(); dress(name);
+  scene.background.set(T.sky); flatness = name === 'sketch' ? 1 : 0;
+  setScreen('start');
+  await tween(1100, slide);
+  fade.hidden = true; pan = 0;
+  doorKey(); busy = false;
+}
+const step = by => visit(ORDER[ORDER.indexOf(active) + by]);
+// swipe across the screen to change booths
+let swipeFrom = null;
+canvas.addEventListener('pointerdown', e => swipeFrom = e.pointerType === 'mouse' ? null : [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', e => {
+  if (!swipeFrom) return;
+  const dx = e.clientX - swipeFrom[0], dy = e.clientY - swipeFrom[1];
+  swipeFrom = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+});
+$('next').onclick = () => step(1);
+$('prev').onclick = () => step(-1);
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+
+/* ---------- next door, the photos come out as line drawings ---------- */
+const MEDIAPIPE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let faceLoad, faceFinder = null, partFinder = null, handFinder = null, petFinder = null;
+// finds the face points and which pixels are hair, skin or clothes; runs in the browser, only the models are downloaded
+function loadFaces() {
+  const models = 'https://storage.googleapis.com/mediapipe-models';
+  return faceLoad ||= import(`${MEDIAPIPE}/vision_bundle.mjs`).then(async ({ FaceLandmarker, HandLandmarker, ImageSegmenter, FilesetResolver }) => {
+    const wasm = await FilesetResolver.forVisionTasks(`${MEDIAPIPE}/wasm`);
+    faceFinder = await FaceLandmarker.createFromOptions(wasm, {
+      baseOptions: { modelAssetPath: `${models}/face_landmarker/face_landmarker/float16/1/face_landmarker.task` }, runningMode: 'IMAGE', numFaces: 4 });
+    partFinder = await ImageSegmenter.createFromOptions(wasm, {
+      baseOptions: { modelAssetPath: `${models}/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite` },
+      runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false });
+    handFinder = await HandLandmarker.createFromOptions(wasm, {
+      baseOptions: { modelAssetPath: `${models}/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task` }, runningMode: 'IMAGE', numHands: 4 });
+    petFinder = await ImageSegmenter.createFromOptions(wasm, {
+      baseOptions: { modelAssetPath: `${models}/image_segmenter/deeplab_v3/float32/1/deeplab_v3.tflite` },
+      runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false });
+  }).catch(e => console.warn('Cartoon models unavailable, drawing edges only:', e.message));
+}
+function blur(src, w, h, sigma) {
+  const r = Math.ceil(sigma * 2.5), k = [], tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  for (let i = -r; i <= r; i++) k.push(Math.exp(-i * i / (2 * sigma * sigma)));
+  const sum = k.reduce((a, b) => a + b);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let v = 0;
+    for (let i = -r; i <= r; i++) v += src[y * w + Math.min(w - 1, Math.max(0, x + i))] * k[i + r];
+    tmp[y * w + x] = v / sum;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let v = 0;
+    for (let i = -r; i <= r; i++) v += tmp[Math.min(h - 1, Math.max(0, y + i)) * w + x] * k[i + r];
+    out[y * w + x] = v / sum;
+  }
+  return out;
+}
+// the drawing style of 손그림얼굴.jpg: fat wobbly lines, hair as one blob, dot eyes, a tiny nose
+const HAIR = 1, BODY = 2, FACE = 3, CLOTHES = 4, OTHER = 5;
+const PETS = [3, 8, 10, 12, 13, 17];   // the pet finder's bird, cat, cow, dog, horse, sheep
+// the five finger chains of MediaPipe's 21 hand points
+const FINGERS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20]];
+function traceHand(x, hand, color, width) {
+  const at = i => [hand[i].x * x.canvas.width, hand[i].y * x.canvas.height];
+  x.strokeStyle = x.fillStyle = color; x.lineWidth = width; x.lineCap = x.lineJoin = 'round';
+  for (const chain of FINGERS) { x.beginPath(); chain.forEach(i => x.lineTo(...at(i))); x.stroke(); }
+  x.beginPath(); [0, 1, 5, 9, 13, 17].forEach(i => x.lineTo(...at(i))); x.closePath(); x.fill(); x.stroke();
+}
+function cartoon(shot, faces, parts, hands, pets) {
+  const W = shot.width, H = shot.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), pen = Math.max(7, W / 40);
+  x.fillStyle = PAPER; x.fillRect(0, 0, W, H); x.lineCap = x.lineJoin = 'round';
+  // about life size: a finger is a quarter as wide as the palm is long
+  const finger = hand => Math.max(pen, Math.hypot((hand[9].x - hand[0].x) * W, (hand[9].y - hand[0].y) * H) * .27 - pen);
+  // the hands are drawn from their joints, so the looser skin outline under them is left out
+  const zone = document.createElement('canvas'); zone.width = W; zone.height = H;
+  const z = zone.getContext('2d');
+  for (const hand of hands) traceHand(z, hand, INK, finger(hand) + pen * 4);
+  const underHand = z.getImageData(0, 0, W, H).data;
+  const rgb = shot.getContext('2d').getImageData(0, 0, W, H).data;
+  stickerWall(x, 0, 0, W, H);
+  // one part of the person: fill it, then run the pen round its edge
+  const part = (mask, kind, fill) => {
+    const inside = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) {
+      // sampling a little off-grid is what makes the line wobble
+      const sx = Math.min(W - 1, Math.max(0, Math.round(px + Math.sin(y / 17) * pen * .45)));
+      const sy = Math.min(H - 1, Math.max(0, Math.round(y + Math.sin(px / 13) * pen * .45)));
+      inside[y * W + px] = mask[sy * W + sx] === kind;
+    }
+    // the person finder's mask comes in little stairs, so round them off into smooth pen lines
+    if (mask === parts) {
+      const soft = blur(Float32Array.from(mask, v => v === kind), W, H, pen * .8);
+      for (let i = 0; i < inside.length; i++) inside[i] = soft[i] > .5;
+    }
+    x.fillStyle = fill;
+    for (let y = 0; y < H; y++) for (let from = -1, px = 0; px <= W; px++) {
+      const on = px < W && inside[y * W + px];
+      if (on && from < 0) from = px;
+      else if (!on && from >= 0) { x.fillRect(from, y, px - from, 1); from = -1; }
+    }
+    x.fillStyle = INK; x.beginPath();
+    for (let y = 1; y < H - 1; y++) for (let px = 1; px < W - 1; px++) {
+      const i = y * W + px;
+      if (inside[i] && !(inside[i - 1] && inside[i + 1] && inside[i - W] && inside[i + W]) && (px + y) % (mask === parts ? 2 : 3) === 0 && !(kind === BODY && mask === parts && underHand[i * 4 + 3])) { x.moveTo(px + pen / 2, y); x.arc(px, y, pen / 2, 0, 7); }
+    }
+    x.fill();
+    return inside;
+  };
+  const shade = i => rgb[i * 4] * .3 + rgb[i * 4 + 1] * .59 + rgb[i * 4 + 2] * .11;
+  const mean = (mask, kind) => { let sum = 0, n = 0; for (let i = 0; i < mask.length; i++) if (mask[i] === kind) sum += shade(i), n++; return n ? sum / n : 255; };
+  if (parts.length && (faces.length || hands.length)) {
+    const hairInk = mean(parts, HAIR) < 90 ? INK : PAPER;
+    part(parts, BODY, PAPER); part(parts, CLOTHES, PAPER); part(parts, HAIR, hairInk); part(parts, FACE, PAPER); part(parts, OTHER, PAPER);
+  }
+  for (const face of faces) {
+    const at = i => [face[i].x * W, face[i].y * H], far = (a, b) => Math.hypot(at(a)[0] - at(b)[0], at(a)[1] - at(b)[1]);
+    const eyes = far(33, 263), tilt = Math.atan2(at(263)[1] - at(33)[1], at(263)[0] - at(33)[0]);
+    const oval = (cx, cy, rx, ry, color) => { x.fillStyle = color; x.beginPath(); x.ellipse(cx, cy, rx, ry, tilt, 0, 7); x.fill(); };
+    const line = (width, draw) => { x.strokeStyle = INK; x.lineWidth = width; x.beginPath(); draw(); x.stroke(); };
+    const stroke = Math.max(5, Math.min(pen, eyes * .16));
+    for (const i of [50, 280]) oval(...at(i), eyes * .17, eyes * .11, CORAL);
+    for (const [left, right, up, down] of [[33, 133, 159, 145], [362, 263, 386, 374]]) {
+      const cx = (at(left)[0] + at(right)[0]) / 2, cy = (at(up)[1] + at(down)[1]) / 2, wide = far(left, right);
+      if (far(up, down) / wide < .14) line(stroke, () => { x.moveTo(cx - wide * .4, cy); x.quadraticCurveTo(cx, cy - wide * .35, cx + wide * .4, cy); });   // shut: a happy arc
+      else oval(cx, cy, eyes * .085, eyes * .125, INK);
+    }
+    const [nx, ny] = at(4);
+    line(stroke, () => { x.moveTo(nx, ny - eyes * .14); x.lineTo(nx - eyes * .03, ny); x.lineTo(nx + eyes * .09, ny); });
+    const [lx, ly] = at(61), [rx, ry] = at(291), [, top] = at(13), [mx, low] = at(14), mid = (ly + ry) / 2;
+    const open = far(13, 14) / far(61, 291) > .18;
+    x.beginPath(); x.moveTo(lx, ly);
+    x.quadraticCurveTo(mx, open ? top * 2 - mid : mid + eyes * .09, rx, ry);
+    x.quadraticCurveTo(mx, open ? low * 2 - mid + eyes * .12 : mid + eyes * .36, lx, ly);
+    x.fillStyle = CORAL; x.fill(); x.strokeStyle = INK; x.lineWidth = stroke; x.stroke();
+  }
+  // animals: the outline, plus whatever stands out inside it (eyes, nose, mouth, markings)
+  const seen = PETS.filter(kind => pets.includes(kind));
+  if (seen.length) {
+    const gray = Float32Array.from({ length: W * H }, (_, i) => shade(i)), near = blur(gray, W, H, 2), far = blur(gray, W, H, 6);
+    for (const kind of seen) {
+      const dark = mean(pets, kind) < 80, inside = part(pets, kind, dark ? INK : PAPER);
+      x.fillStyle = dark ? PAPER : INK;
+      const mark = Uint8Array.from(inside, (on, i) => on && (dark ? near[i] - far[i] > 12 : near[i] - far[i] < -12 || near[i] < 55));
+      // only blobs big enough to be a feature; fur would otherwise turn into freckles
+      const least = W * H / 9000;
+      for (let start = 0; start < mark.length; start++) {
+        if (mark[start] !== 1) continue;
+        const blob = [start]; mark[start] = 2;
+        for (let n = 0; n < blob.length; n++) for (const j of [blob[n] - 1, blob[n] + 1, blob[n] - W, blob[n] + W])
+          if (mark[j] === 1) mark[j] = 2, blob.push(j);
+        if (blob.length >= least) for (const i of blob) x.fillRect(i % W, i / W | 0, 1.5, 1.5);
+      }
+    }
+  }
+  // hands last, they are usually in front: fat black bones with thinner white ones on top leave one clean outline
+  for (const hand of hands) {
+    for (const [color, width] of [[INK, finger(hand) + pen * 2], [PAPER, finger(hand)]]) {
+      traceHand(x, hand, color, width);
+    }
+  }
+  return c;
+}
+function sketchPhoto(shot) {
+  const faces = faceFinder?.detect(shot).faceLandmarks ?? [], hands = handFinder?.detect(shot).landmarks ?? [];
+  const mask = finder => {
+    if (!finder) return new Uint8Array(0);
+    const found = finder.segment(shot), out = found.categoryMask.getAsUint8Array().slice();
+    found.close();
+    return out;
+  };
+  const parts = mask(partFinder), pets = mask(petFinder);
+  if ((faces.length && parts.length) || hands.length || pets.some(k => PETS.includes(k))) return cartoon(shot, parts.length ? faces : [], parts, hands, pets);
+  // nobody found (or no models): trace the edges of the picture instead
+  const W = shot.width, H = shot.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), img = shot.getContext('2d').getImageData(0, 0, W, H), d = img.data;
+  const gray = new Float32Array(W * H);
+  for (let i = 0; i < gray.length; i++) gray[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+  // stretch so dim rooms still draw
+  const sorted = Float32Array.from(gray).sort(), lo = sorted[sorted.length * .02 | 0], hi = sorted[sorted.length * .98 | 0];
+  for (let i = 0; i < gray.length; i++) gray[i] = Math.min(255, Math.max(0, (gray[i] - lo) * 255 / Math.max(40, hi - lo)));
+  // difference of two blurs keeps the edges; the darkest areas (hair, pupils) are filled in
+  const near = blur(gray, W, H, 1.3), far = blur(gray, W, H, 2.6);
+  for (let i = 0; i < gray.length; i++) {
+    const ink = near[i] - far[i] < -3.2 || near[i] < 34;
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = ink ? 35 : 255; d[i * 4 + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  return c;
+}
+
+setScreen('start'); doorKey();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
