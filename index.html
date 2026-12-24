@@ -52,6 +52,7 @@
   body.sketch .panel { background:#ffffff; border:2px solid #232323; border-radius:18px 6px 16px 8px; }
   body.sketch button { font-family:"Caveat Brush", cursive; color:#232323; -webkit-text-stroke:0; background:#ffffff; border:2px solid #232323; border-radius:16px 6px 18px 8px; }
   body.sketch button.primary { background:#ffb3a7; }
+  body.mirror button#next { background:linear-gradient(to left, #ffffff55, transparent); }
   /* the Christmas booth: pine panel, berry buttons */
   body.xmas .panel { background:#0f2f22ee; border:1px solid #fff4dc88; }
   body.xmas button:not(.side):not(#leave) { color:#fff4dc; border-color:#fff4dc88; }
@@ -64,6 +65,9 @@
   body.aero button:not(.side):not(#leave) { font-family:"Segoe UI", "Open Sans", sans-serif; font-weight:600; font-size:19px; color:#0a3d66; -webkit-text-stroke:0; border:1px solid #2a86c8; border-radius:999px; background:linear-gradient(#fff 0%, #e2f4ff 48%, #b5e0fb 52%, #d8f1ff 100%); }
   body.aero button.primary:not(.side):not(#leave) { background:linear-gradient(#d6eeff 0%, #a6d6fb 48%, #70bcf2 52%, #94cef8 100%); text-shadow:none; }
   body.aero button#leave { background:repeating-linear-gradient(90deg, #bff0ff 0, #38b6ea 7px, #1286d0 11px); box-shadow:-6px 0 14px #0a3d6655; }
+  /* sits just under the note, and only while the note is there */
+  #billHint { position:fixed; z-index:3; left:50%; top:calc(50% + min(90vw, 560px) * .2333 + 14px); translate:-50% 0; margin:0; white-space:nowrap; padding:6px 18px; background:#fff; color:#232323; border:2px solid #232323; border-radius:18px 6px 16px 8px; font:clamp(20px,5.5vw,30px) 'Caveat Brush', cursive; pointer-events:none; }
+  #bill[hidden] + #billHint { display:none; }
   #bill { position:fixed; z-index:3; left:50%; top:50%; translate:-50% -50%; width:min(90vw,560px); touch-action:none; cursor:crosshair; }
   /* the curtain's edge, for tall screens where the real one is out of sight from the seat */
   button#leave, body.sketch button#leave { position:fixed; z-index:2; right:0; top:0; width:22px; height:100%; padding:0; border:0; border-radius:0;
@@ -82,6 +86,7 @@
 <canvas id="scene" aria-label="3D vintage photobooth"></canvas>
 <div id="flash"></div>
 <canvas id="bill" width="600" height="280" aria-label="Trace the dollar sign to pay" hidden></canvas>
+<p id="billHint">Draw over the grey $ to pay!</p>
 <nav id="keys" aria-label="Booth screen"></nav>
 <canvas id="fade" aria-hidden="true" hidden></canvas>
 <button class="side" id="next" aria-label="Next booth" hidden></button>
@@ -90,6 +95,7 @@
 <input type="file" id="files" accept="image/*" multiple tabindex="-1">
 
 <nav id="picker" aria-label="Choose a booth" hidden>
+  <button data-booth="mirror">Mirror</button>
   <button data-booth="xmas">Christmas</button>
   <button data-booth="classic">Vintage</button>
   <button data-booth="sketch">Doodle</button>
@@ -493,6 +499,7 @@ function frame(now) {
     tw.step(Math.max(0, k));
     if (k === 1) { tweens.delete(tw); tw.done(); }
   }
+  if (active === 'mirror') return mirrorFrame();
   if (view !== 'moving') {
     const [p, a] = viewOf(view); pos.copy(p); aim.copy(a);
   }
@@ -551,7 +558,7 @@ const MUSIC = { xmas: ['christmas', .13], classic: ['vintage', .16], sketch: ['d
 const tracks = {};
 // iPhones ignore audio.volume, so on a web page the level goes through Web Audio; a file:// page cannot
 const mixer = location.protocol.startsWith('http') ? new AudioContext() : null;
-let heard = false, quiet = false, fading = 0;
+let heard = false, quiet = false, fading = 0, tune = 'classic';
 function track(name) {
   if (tracks[name]) return tracks[name];
   const [file, full] = MUSIC[name], audio = new Audio(file + '.mp3');
@@ -565,7 +572,8 @@ function track(name) {
 function soundtrack() {
   if (!heard) return;   // browsers allow no sound before the first tap or key
   mixer?.resume();
-  const wanted = quiet ? null : active, now = wanted && track(wanted);
+  if (MUSIC[active]) tune = active;
+  const wanted = quiet ? null : tune, now = wanted && track(wanted);
   if (now?.audio.paused) now.audio.play().catch(() => {});
   clearInterval(fading);
   fading = setInterval(() => {
@@ -579,7 +587,7 @@ function soundtrack() {
     if (!moving) clearInterval(fading);
   }, 50);
 }
-for (const type of ['pointerup', 'keydown']) addEventListener(type, () => { if (!heard || tracks[active]?.audio.paused && !quiet) { heard = true; soundtrack(); } }, true);
+for (const type of ['pointerup', 'keydown']) addEventListener(type, () => { if (!heard || tracks[tune]?.audio.paused && !quiet) { heard = true; soundtrack(); } }, true);
 
 /* ---------- photos ---------- */
 const TONES = {
@@ -1147,6 +1155,7 @@ function hit(e) {
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(mouse, camera);
   if (busy) return;
+  if (active === 'mirror') return mirrorHit();
   if (view === 'outside' && ray.intersectObjects(T.aero ? [screen, monitor] : [curtain]).length) return { id: 'enter', go: enter };
   if (view === 'slot' && ray.intersectObject(paper).length) return { go: save };
   if (view === 'card' && !T.doodles && ray.intersectObjects(T.aero ? [reader, floppy] : [reader], true).length) return { go: insertCard };
@@ -1164,7 +1173,7 @@ canvas.addEventListener('pointermove', e => {
   const h = hit(e);
   hover = h?.id ?? null;
   canvas.classList.toggle('over', !!h);
-  canvas.style.cursor = h && !T.aero ? 'pointer' : '';
+  canvas.style.cursor = h && (!T.aero || active === 'mirror') ? 'pointer' : '';
 });
 canvas.addEventListener('click', e => hit(e)?.go());
 
@@ -1245,7 +1254,7 @@ const interiorDrawing = front => paint(1400, 2300, x => {
   }
   // handwritten notes on little labels
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (front) for (const [words, z, y, tilt] of [['say cheese!', 0, 2.02, -.08], ['so cute!', .49, 1.33, .18], ['you look great', 0, 1.02, .05], ['xoxo', -.4, .83, -.12]]) {
+  if (front) for (const [words, z, y, tilt] of [['say cheese!', 0, 2.02, -.08], ['so cute!', .49, 1.33, .18], ['you look great', 0, 1.02, .05]]) {
     x.save(); x.translate(px(z), py(y)); x.rotate(tilt); x.font = `70px ${HAND}`;
     const w = x.measureText(words).width + 50;
     x.fillStyle = PAPER; x.lineWidth = 6; x.strokeStyle = INK; x.beginPath(); x.roundRect(-w / 2, -50, w, 100, 30); x.fill(); x.stroke();
@@ -1278,7 +1287,8 @@ function shaky(geometry) {
     let last = a.clone();
     for (let k = 1; k <= n; k++) {
       const next = a.clone().lerp(b, k / n);
-      if (k < n) next.x += jit(.009), next.y += jit(.009), next.z += jit(.004);
+      // never backwards: a point behind the face it outlines is hidden and the line breaks
+      if (k < n) next.x += jit(.009), next.y += jit(.009), next.z += .004 + Math.abs(jit(.004));
       out.push(last.x, last.y, last.z, next.x, next.y, next.z);
       last = next;
     }
@@ -1846,7 +1856,7 @@ function unlit(m, on, base) {
   m.color.set(on ? '#000' : base); m.emissive.set(on ? '#fff' : '#000');
   m.emissiveMap = on ? m.map : null; m.toneMapped = !on; m.needsUpdate = true;
 }
-const ORDER = ['xmas', 'classic', 'sketch', 'aero'];   // left to right
+const ORDER = ['mirror', 'xmas', 'classic', 'sketch', 'aero'];   // left to right
 let active = 'classic', built = false;
 function dress(name) {
   if (!looks) sketchUp();
@@ -1898,13 +1908,134 @@ $('mute').onclick = () => {
   $('mute').setAttribute('aria-label', quiet ? 'Unmute music' : 'Mute music');
   soundtrack();
 };
+/* ---------- left of every booth: a black dressing room with a mirror, a lamp and a contact card ---------- */
+const LINKS = [['GitHub', 'https://github.com/Smaseeun2'],
+  ['Email', 'mailto:maseeun0313@gmail.com'],
+  ['Instagram', 'https://www.instagram.com/whatuwant_S2/']];
+const openLink = url => url.startsWith('mailto:') ? location.href = url : window.open(url, '_blank', 'noopener');
+let room;   // built on the first visit, once the fonts are in
+function mirrorUp() {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#000000');
+  const camera = new THREE.PerspectiveCamera(45, 1, .05, 30);
+  const lacquer = new THREE.MeshPhysicalMaterial({ color: '#141417', roughness: .28, metalness: .3, clearcoat: 1 });
+  const steel = new THREE.MeshStandardMaterial({ color: '#b9b9c4', roughness: .35, metalness: .55 });
+  const put = (geo, mat, x, y, z, parent = scene) => add(new THREE.Mesh(geo, mat), x, y, z, parent);
+  const block = (w, h, d, mat, x, y, z) => put(new RoundedBoxGeometry(w, h, d, 3, .012), mat, x, y, z);
+  // desk
+  block(1.9, .06, .66, lacquer, 0, .75, .02);
+  for (const x of [-.9, .9]) for (const z of [-.25, .29]) block(.05, .74, .05, lacquer, x, .37, z);
+  // square-cornered mirror standing at the back of the desk
+  const pane = (w, h) => new THREE.Shape().moveTo(-w / 2, 0).lineTo(w / 2, 0).lineTo(w / 2, h).lineTo(-w / 2, h).lineTo(-w / 2, 0);
+  put(new THREE.ExtrudeGeometry(pane(.86, 1.22), { depth: .03, bevelThickness: .012, bevelSize: .012 }), steel, 0, .79, -.24);
+  const W = .8, H = 1.16, shape = new THREE.ShapeGeometry(pane(W, H)), uv = shape.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / W + .5, uv.getY(i) / H);
+  const live = new THREE.VideoTexture(video); live.colorSpace = THREE.SRGBColorSpace;
+  const ask = paint(512, 742, x => {
+    x.fillStyle = '#1c1f24'; x.fillRect(0, 0, 512, 742);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '32px system-ui, sans-serif'; x.fillText('Tap to allow camera', 256, 390);
+  });
+  const glass = put(shape, new THREE.MeshBasicMaterial({ map: ask, toneMapped: false }), 0, .82, -.195);
+  // table lamp
+  const lamp = new THREE.Group(); lamp.position.set(.66, .78, -.04); scene.add(lamp);
+  const shade = new THREE.MeshStandardMaterial({ color: '#f1dfc0', emissive: '#ffb45a', roughness: .8, side: THREE.DoubleSide });
+  put(new THREE.CylinderGeometry(.1, .11, .03, 32), steel, 0, .015, 0, lamp);
+  put(new THREE.CylinderGeometry(.012, .012, .42, 12), steel, 0, .23, 0, lamp);
+  put(new THREE.CylinderGeometry(.09, .17, .2, 40, 1, true), shade, 0, .5, 0, lamp).castShadow = false;
+  const glow = new THREE.PointLight('#ffbf73', 0, 5, 1.6); glow.position.set(0, .48, .03); glow.castShadow = true; glow.shadow.bias = -.002; lamp.add(glow);
+  const soft = paint(256, 256, x => { const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, '#ffbe6a'); g.addColorStop(.4, '#ff9a3c55'); g.addColorStop(1, '#ff8a2000'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); });
+  const spill = opacity => ({ map: soft, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial(spill(.4))); halo.scale.setScalar(.85); halo.position.set(0, .48, 0); halo.raycast = () => {}; lamp.add(halo);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .62), new THREE.MeshBasicMaterial(spill(.28))); pool.rotation.x = -Math.PI / 2; pool.position.set(.4, .782, .02);
+  const wash = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3), new THREE.MeshBasicMaterial(spill(.2))); wash.position.set(.55, 1.25, -.5);
+  for (const m of [pool, wash]) { m.raycast = () => {}; scene.add(m); }
+  scene.add(new THREE.HemisphereLight('#8a93b0', '#000000', .35));
+  const rim = new THREE.DirectionalLight('#cdd6ff', .5); rim.position.set(-1.5, 2.5, 1.5); scene.add(rim);
+  // the contact card, cut and laid out like a four-cut print
+  const face = paint(400, 600, x => {
+    x.fillStyle = '#f7f3ea'; x.fillRect(0, 0, 400, 600);
+    // where the four photos would be: the title and the three addresses, one to a frame
+    x.textAlign = 'center';
+    const lines = [['Contact'], ['GitHub', 'Smaseeun2'], ['Email', 'maseeun0313', '@gmail.com'], ['Instagram', '@whatuwant_S2']];
+    lines.forEach(([title, ...rest], i) => {
+      const left = 16 + (i % 2) * 188, top = 16 + Math.floor(i / 2) * 266, mid = left + 90;
+      x.fillStyle = '#241511'; x.fillRect(left, top, 180, 250);
+      x.fillStyle = '#f3e6cc';
+      x.font = `${rest.length ? 46 : 60}px ${DISPLAY}`; x.fillText(title, mid, top + (rest.length ? 96 : 142));
+      x.font = `33px ${DISPLAY}`; rest.forEach((part, n) => x.fillText(part, mid, top + 160 + n * 40, 168));
+    });
+    x.fillStyle = '#3b0d0f'; x.font = `36px ${DISPLAY}`; x.fillText('The Red Curtain', 200, 576);
+  });
+  const paper = new THREE.MeshStandardMaterial({ map: face, roughness: .7, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .25, toneMapped: false });
+  const card = put(new THREE.PlaneGeometry(.3, .45), paper, -.6, 1.045, .2);
+  card.rotation.set(-.3, .22, 0);
+  block(.16, .03, .06, lacquer, -.6, .8, .27);
+  return { scene, camera, glass, live, ask, glow, shade, spills: [halo, pool, wash], lamp, card, rest: [card.position.clone(), card.quaternion.clone()], on: true, held: false };
+}
+function lampSwitch(on = !room.on) {
+  room.on = on;
+  room.glow.intensity = on ? 2.6 : 0; room.shade.emissiveIntensity = on ? .9 : 0;
+  for (const o of room.spills) o.visible = on;
+}
+// picks the card up to read it, or puts it back
+function holdCard(up) {
+  const { card, camera, rest } = room;
+  if (up === room.held) return;
+  room.held = up;
+  if (up) { camera.position.x = 0; camera.lookAt(0, 1.3, 0); }   // the sway stops while reading
+  const from = [card.position.clone(), card.quaternion.clone()], half = Math.tan(THREE.MathUtils.degToRad(22.5));
+  const away = Math.max(.45 / .72, .3 / (.9 * camera.aspect)) / (2 * half);
+  const to = up ? [camera.position.clone().addScaledVector(camera.getWorldDirection(V(0, 0, 0)), away), camera.quaternion.clone()] : rest;
+  const paper = card.material;
+  tween(600, k => {
+    const e = ease(k), near = up ? e : 1 - e;
+    card.position.lerpVectors(from[0], to[0], e); card.quaternion.slerpQuaternions(from[1], to[1], e);
+    paper.color.setScalar(1 - near); paper.emissiveIntensity = .25 + .75 * near;
+  });
+}
+async function lookIn() {
+  const seen = await startCamera();
+  room.glass.material.map = seen ? room.live : room.ask;
+}
+function mirrorKeys() {
+  $('keys').replaceChildren(keyButton('lamp', 'Lamp on or off', () => lampSwitch()), ...LINKS.map(([name, url]) => keyButton(name, name, () => openLink(url))));
+}
+function mirrorFrame() {
+  const { scene, camera, glass, live } = room;
+  camera.aspect = innerWidth / innerHeight;
+  const half = Math.tan(THREE.MathUtils.degToRad(22.5)), back = Math.max(2.2, .86 / (half * camera.aspect));
+  const sway = still || room.held ? 0 : look.x * .2;
+  camera.position.set(sway + pan, 1.5, back); camera.lookAt(pan, 1.3, 0); camera.updateProjectionMatrix();
+  if (glass.material.map === live && video.videoWidth) {   // fill the glass, left and right swapped like a real mirror
+    const video_ = video.videoWidth / video.videoHeight, frame = .8 / 1.16, rx = Math.min(1, frame / video_), ry = Math.min(1, video_ / frame);
+    live.repeat.set(-rx, ry); live.offset.set((1 + rx) / 2, (1 - ry) / 2);
+  }
+  glass.material.color.setScalar(room.on ? 1 : .6);
+  $('leave').hidden = true; $('prev').hidden = true;
+  $('next').hidden = busy; $('picker').hidden = false;
+  renderer.render(scene, camera);
+}
+function mirrorHit() {
+  const { camera, glass, live, card, lamp } = room;
+  ray.setFromCamera(mouse, camera);
+  const onCard = ray.intersectObject(card)[0];
+  if (room.held) {
+    // frames 2 to 4 are the links; the first is the title
+    const x = onCard ? onCard.uv.x * 400 : 0, y = onCard ? (1 - onCard.uv.y) * 600 : 0;
+    const link = y < 532 && LINKS[(y > 274 ? 2 : 0) + (x > 200 ? 1 : 0) - 1];
+    return { go: link ? () => openLink(link[1]) : () => holdCard(false) };
+  }
+  if (onCard) return { go: () => holdCard(true) };
+  if (ray.intersectObject(lamp, true).length) return { go: () => lampSwitch() };
+  if (glass.material.map !== live && ray.intersectObject(glass).length) return { go: lookIn };
+}
 // changing booths: a still of the one being left slides off and melts away
 async function visit(name) {
   if (busy || view !== 'outside' || !name || name === active) return;
   busy = true; hover = null;
   const fade = $('fade');
   fade.width = canvas.width; fade.height = canvas.height;
-  renderer.render(scene, camera);   // must be drawn in the same task it is copied
+  const shown = active === 'mirror' ? room : { scene, camera };
+  renderer.render(shown.scene, shown.camera);   // must be drawn in the same task it is copied
   fade.getContext('2d').drawImage(canvas, 0, 0);
   const by = Math.sign(ORDER.indexOf(name) - ORDER.indexOf(active));
   const slide = k => {
@@ -1915,12 +2046,22 @@ async function visit(name) {
     fade.style.maskImage = `linear-gradient(to ${by > 0 ? 'left' : 'right'}, transparent, #000 ${feather}%)`;
   };
   slide(0); fade.hidden = false;
-  active = name; markBooth(); soundtrack(); dress(name);
-  scene.background.set(T.sky); flatness = name === 'sketch' ? 1 : 0;
-  setScreen('start');
+  if (active === 'mirror') holdCard(false);
+  active = name; markBooth(); soundtrack();
+  if (name === 'mirror') {
+    room ||= mirrorUp();
+    lampSwitch(room.on); lookIn(); mirrorKeys();
+    document.title = 'Mirror'; document.body.classList.remove('sketch', 'aero', 'xmas'); document.body.classList.add('mirror');
+  } else {
+    document.body.classList.remove('mirror');
+    dress(name);
+    scene.background.set(T.sky); flatness = name === 'sketch' ? 1 : 0;
+    setScreen('start');
+  }
   await tween(1100, slide);
   fade.hidden = true; pan = 0;
-  doorKey(); busy = false;
+  if (name !== 'mirror') doorKey();
+  busy = false;
 }
 const step = by => visit(ORDER[ORDER.indexOf(active) + by]);
 // swipe across the screen to change booths
@@ -1974,6 +2115,7 @@ function blur(src, w, h, sigma) {
 }
 // the drawing style of 손그림얼굴.jpg: fat wobbly lines, hair as one blob, dot eyes, a tiny nose
 const HAIR = 1, BODY = 2, FACE = 3, CLOTHES = 4, OTHER = 5;
+const FACE_RING = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];   // face mesh outline
 const PETS = [3, 8, 10, 12, 13, 17];   // the pet finder's bird, cat, cow, dog, horse, sheep
 // the five finger chains of MediaPipe's 21 hand points
 const FINGERS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20]];
@@ -2006,7 +2148,7 @@ function cartoon(shot, faces, parts, hands, pets) {
       inside[y * W + px] = mask[sy * W + sx] === kind;
     }
     // the person finder's mask comes in little stairs, so round them off into smooth pen lines
-    if (mask === parts) {
+    if (mask !== pets) {
       const soft = blur(Float32Array.from(mask, v => v === kind), W, H, pen * .8);
       for (let i = 0; i < inside.length; i++) inside[i] = soft[i] > .5;
     }
@@ -2016,19 +2158,32 @@ function cartoon(shot, faces, parts, hands, pets) {
       if (on && from < 0) from = px;
       else if (!on && from >= 0) { x.fillRect(from, y, px - from, 1); from = -1; }
     }
+    return inside;
+  };
+  const edge = (inside, mask, kind) => {
     x.fillStyle = INK; x.beginPath();
     for (let y = 1; y < H - 1; y++) for (let px = 1; px < W - 1; px++) {
       const i = y * W + px;
-      if (inside[i] && !(inside[i - 1] && inside[i + 1] && inside[i - W] && inside[i + W]) && (px + y) % (mask === parts ? 2 : 3) === 0 && !(kind === BODY && mask === parts && underHand[i * 4 + 3])) { x.moveTo(px + pen / 2, y); x.arc(px, y, pen / 2, 0, 7); }
+      if (inside[i] && !(inside[i - 1] && inside[i + 1] && inside[i - W] && inside[i + W]) && (px % 3 === 0 || y % 3 === 0) /* not by px + y: a slanted edge keeps one value and vanishes */ && !(kind === BODY && mask === parts && underHand[i * 4 + 3])) { x.moveTo(px + pen / 2, y); x.arc(px, y, pen / 2, 0, 7); }
     }
     x.fill();
-    return inside;
   };
   const shade = i => rgb[i * 4] * .3 + rgb[i * 4 + 1] * .59 + rgb[i * 4 + 2] * .11;
   const mean = (mask, kind) => { let sum = 0, n = 0; for (let i = 0; i < mask.length; i++) if (mask[i] === kind) sum += shade(i), n++; return n ? sum / n : 255; };
   if (parts.length && (faces.length || hands.length)) {
     const hairInk = mean(parts, HAIR) < 90 ? INK : PAPER;
-    part(parts, BODY, PAPER); part(parts, CLOTHES, PAPER); part(parts, HAIR, hairInk); part(parts, FACE, PAPER); part(parts, OTHER, PAPER);
+    // glasses and the like come back as their own blob, a white patch across the face: inside the face they are face
+    const found = faces.length ? parts.slice() : parts;
+    for (const face of faces) {
+      const zone = document.createElement('canvas'); zone.width = W; zone.height = H;
+      const z = zone.getContext('2d');
+      z.beginPath(); for (const i of FACE_RING) z.lineTo(face[i].x * W, face[i].y * H); z.fill();
+      const on = z.getImageData(0, 0, W, H).data;
+      for (let i = 0; i < found.length; i++) if (found[i] === OTHER && on[i * 4 + 3]) found[i] = FACE;
+    }
+    // all the white first and all the lines after, so no part's white can paint out another's line
+    const drawn = [[BODY, PAPER], [CLOTHES, PAPER], [HAIR, hairInk], [FACE, PAPER], [OTHER, PAPER]].map(([kind, fill]) => [part(found, kind, fill), kind]);
+    for (const [inside, kind] of drawn) edge(inside, parts, kind);
   }
   for (const face of faces) {
     const at = i => [face[i].x * W, face[i].y * H], far = (a, b) => Math.hypot(at(a)[0] - at(b)[0], at(a)[1] - at(b)[1]);
@@ -2057,6 +2212,7 @@ function cartoon(shot, faces, parts, hands, pets) {
     const gray = Float32Array.from({ length: W * H }, (_, i) => shade(i)), near = blur(gray, W, H, 2), far = blur(gray, W, H, 6);
     for (const kind of seen) {
       const dark = mean(pets, kind) < 80, inside = part(pets, kind, dark ? INK : PAPER);
+      edge(inside, pets, kind);
       x.fillStyle = dark ? PAPER : INK;
       const mark = Uint8Array.from(inside, (on, i) => on && (dark ? near[i] - far[i] > 12 : near[i] - far[i] < -12 || near[i] < 55));
       // only blobs big enough to be a feature; fur would otherwise turn into freckles
