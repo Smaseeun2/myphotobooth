@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Red Curtain Photobooth</title>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Caveat+Brush&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
+<title>Merry Booth Photobooth</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Chewy&family=Caveat+Brush&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing:border-box; margin:0; }
   body { overflow:hidden; background:#140d0a; color:#f3e6cc; font:16px/1.6 "Libre Caslon Text", serif; }
@@ -40,6 +40,35 @@
   #mute, body #mute:not(.side):not(#leave) { position:fixed; z-index:4; top:10px; right:12px; width:38px; height:38px; min-width:0; padding:0; display:grid; place-items:center; border:0; border-radius:50%; background:#0009; color:#fff; }
   #mute .off, #mute[aria-pressed="true"] .on { display:none; }
   #mute[aria-pressed="true"] .off { display:inline; }
+  /* the sticker booth's decorating screen */
+  #studio { position:fixed; z-index:3; inset:0; display:flex; gap:18px; padding:18px; box-sizing:border-box; justify-content:center; align-items:stretch; color:#b01760; font:400 17px 'Chewy', sans-serif;
+    background:radial-gradient(#ffffff 3px, transparent 4px) 0 0/34px 34px, linear-gradient(160deg, #ffc2dd, #ffe3f1 55%, #e9d4ff); }
+  #studio .stage { flex:0 1 520px; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center; }
+  #art { max-width:100%; max-height:100%; touch-action:none; box-shadow:0 10px 30px #b0176055; }
+  #studio .tools { flex:0 1 420px; align-self:center; max-height:100%; overflow:auto; display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px; border-radius:24px; background:#fff; border:4px solid #ff6fae; box-sizing:border-box; }
+  #studio h2 { margin:0; font:400 34px 'Chewy', sans-serif; color:#ff3f93; }
+  #studio .row { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; }
+  #studio button, body #studio button:not(.side):not(#leave) { min-width:0; padding:7px 14px; border:2px solid #ff6fae; border-radius:999px; background:#fff; color:#b01760; font:400 17px 'Chewy', sans-serif; -webkit-text-stroke:0; cursor:pointer; }
+  #studio button[aria-pressed], body #studio button[aria-pressed]:not(.side):not(#leave), body #studio #toPrint:not(.side):not(#leave) { background:#ff3f93; color:#fff; border-color:#ff3f93; }
+  #stickers { display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; }
+  body #studio #stickers button:not(.side):not(#leave) { width:40px; height:40px; padding:0; font-size:22px; border-color:transparent; background:#fff0f7; }
+  body #studio #stickers button[aria-pressed]:not(.side):not(#leave) { background:#ffd0e6; border-color:#ff3f93; }
+  body #studio #inks button:not(.side):not(#leave) { width:30px; height:30px; padding:0; border:3px solid #ffd0e6; }
+  body #studio #inks button[aria-pressed]:not(.side):not(#leave) { border-color:#b01760; transform:scale(1.2); }
+  #words { width:100%; box-sizing:border-box; padding:10px 14px; border:2px solid #ff6fae; border-radius:999px; font:18px 'Chewy', sans-serif; color:#b01760; text-align:center; }
+  #size { accent-color:#ff3f93; }
+  #studio [hidden] { display:none !important; }
+  @media (max-aspect-ratio: 1/1) {
+    #studio { flex-direction:column; gap:8px; padding:56px 10px 10px; }
+    #studio .stage { flex:1 1 0; }
+    #studio .tools { flex:0 0 auto; align-self:stretch; max-height:52%; gap:8px; padding:10px; }
+    #studio h2 { display:none; }
+  }
+  @media (max-width: 460px) { #picker { gap:0; } #picker button, body #picker button:not(.side):not(#leave) { font-size:12.5px; padding:6px 7px; } body #studio #stickers button:not(.side):not(#leave) { width:36px; height:36px; } }
+  /* the sticker booth: pink bubble buttons */
+  body.puri .panel { background:#fff; border:3px solid #ff6fae; color:#b01760; }
+  body.puri button:not(.side):not(#leave) { font-family:'Chewy', sans-serif; color:#b01760; -webkit-text-stroke:0; border-color:#ff6fae; }
+  body.puri button.primary:not(.side):not(#leave) { background:#ff3f93; color:#fff; }
   #fade { position:fixed; z-index:1; inset:0; width:100%; height:100%; pointer-events:none; }
   button.side, body.sketch button.side { position:fixed; z-index:2; top:0; width:clamp(20px,3vw,44px); height:100%; padding:0; border:0; border-radius:0; opacity:.4; transition:opacity .3s; }
   button.side:hover, button.side:focus-visible { opacity:1; }
@@ -68,6 +97,20 @@
   /* sits just under the note, and only while the note is there */
   #billHint { position:fixed; z-index:3; left:50%; top:calc(50% + min(90vw, 560px) * .2333 + 14px); translate:-50% 0; margin:0; white-space:nowrap; padding:6px 18px; background:#fff; color:#232323; border:2px solid #232323; border-radius:18px 6px 16px 8px; font:clamp(20px,5.5vw,30px) 'Caveat Brush', cursive; pointer-events:none; }
   #bill[hidden] + #billHint { display:none; }
+  /* the sticker booth's money: a heart on its backing paper, peeled off before it goes in */
+  #sheet { position:fixed; z-index:3; left:50%; top:min(76%, calc(100% - 130px)); translate:-50% -50%; padding:16px 22px 12px; background:#fff; border:3px solid #ff6fae; border-radius:22px; box-shadow:0 14px 34px #b0176040; text-align:center; font:20px "Chewy", cursive; color:#b01760; }
+  #sheet[hidden] { display:none; }
+  #sheet p { margin:8px 0 0; white-space:nowrap; }
+  #sheet .backing { position:relative; width:150px; height:150px; margin:auto; }
+  #sheet .backing > * { position:absolute; inset:0; width:100%; height:100%; background:var(--sticker) center / contain no-repeat; }
+  #sheet i { filter:grayscale(1) opacity(.18); }
+  #peel { padding:0; border:0; touch-action:none; cursor:grab; transform:translate(var(--x, 0), var(--y, 0)); filter:drop-shadow(0 2px 2px #b0176044); }
+  #peel.lifted { cursor:grabbing; filter:drop-shadow(0 14px 10px #b0176055); }
+  #peel.off { animation:peel .7s ease-in forwards; }
+  @keyframes peel {
+    45% { transform:translate(var(--x, 0), calc(var(--y, 0px) - 34px)) perspective(400px) rotate3d(1, -1, 0, 48deg) rotate(-8deg); filter:drop-shadow(0 18px 12px #b0176055); }
+    100% { transform:translate(var(--x, 0), calc(var(--y, 0px) - 70px)) scale(.45) rotate(-14deg); opacity:0; }
+  }
   #bill { position:fixed; z-index:3; left:50%; top:50%; translate:-50% -50%; width:min(90vw,560px); touch-action:none; cursor:crosshair; }
   /* the curtain's edge, for tall screens where the real one is out of sight from the seat */
   button#leave, body.sketch button#leave { position:fixed; z-index:2; right:0; top:0; width:22px; height:100%; padding:0; border:0; border-radius:0;
@@ -87,6 +130,7 @@
 <div id="flash"></div>
 <canvas id="bill" width="600" height="280" aria-label="Trace the dollar sign to pay" hidden></canvas>
 <p id="billHint">Draw over the grey $ to pay!</p>
+<div id="sheet" hidden><div class="backing"><i></i><button id="peel" type="button" aria-label="Peel off the $4 sticker and pay"></button></div><p>Peel off your sticker!</p></div>
 <nav id="keys" aria-label="Booth screen"></nav>
 <canvas id="fade" aria-hidden="true" hidden></canvas>
 <button class="side" id="next" aria-label="Next booth" hidden></button>
@@ -94,12 +138,26 @@
 <button id="leave" aria-label="Leave the booth" hidden></button>
 <input type="file" id="files" accept="image/*" multiple tabindex="-1">
 
+<section id="studio" aria-label="Decorate your photos" hidden>
+  <div class="stage"><canvas id="art" aria-label="Your print. Tap to add stickers or words, drag to draw or move."></canvas></div>
+  <div class="tools">
+    <h2>Make it cute!</h2>
+    <div id="tabs" class="row"><button type="button" data-tool="frame">Frame</button><button type="button" data-tool="sticker">Sticker</button><button type="button" data-tool="draw">Draw</button><button type="button" data-tool="type">Type</button></div>
+    <div id="frames" class="row" data-pane="frame"></div>
+    <div id="stickers" data-pane="sticker"></div>
+    <input id="words" data-pane="type" maxlength="24" placeholder="Type here, then tap the photo" aria-label="Words to put on the photo" autocomplete="off">
+    <div id="inks" class="row" data-pane="draw type"></div>
+    <label class="row" data-pane="sticker draw type">Size <input id="size" type="range" min="0.5" max="2.2" step="0.1" value="1"></label>
+    <div class="row"><button type="button" id="undo">Undo</button><button type="button" id="reshoot">Retake</button><button type="button" id="toPrint">Print</button></div>
+  </div>
+</section>
 <nav id="picker" aria-label="Choose a booth" hidden>
   <button data-booth="mirror">Mirror</button>
   <button data-booth="xmas">Christmas</button>
   <button data-booth="classic">Vintage</button>
   <button data-booth="sketch">Doodle</button>
   <button data-booth="aero">Y2K</button>
+  <button data-booth="puri">Sticker</button>
 </nav>
 <button id="mute" aria-label="Mute music" aria-pressed="false">
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -249,7 +307,7 @@ function label(text, w, h, { font = DISPLAY, size = 100, color = '#f3e6cc', bg =
 }
 
 /* ---------- room ---------- */
-await Promise.all([document.fonts.load('100px "Great Vibes"'), document.fonts.load('40px "Libre Caslon Text"'), document.fonts.load('40px "Caveat Brush"')]).catch(() => {});
+await Promise.all([document.fonts.load('100px "Great Vibes"'), document.fonts.load('40px "Libre Caslon Text"'), document.fonts.load('40px "Caveat Brush"'), document.fonts.load('40px "Chewy"')]).catch(() => {});
 const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: tileTex, roughness: .35 })), 0, 0, 0);
 floor.rotation.x = -Math.PI / 2;
 // fills whatever shows under the floor while a room slides, so no band of background peeks through
@@ -337,7 +395,7 @@ const G = 'grid', S = 'strip';
 });
 
 box(.6, .2, .02, brass, .675, 1.29, .71, booth);
-add(label('4 Euros · 4 Poses', .54, .15, { size: 120, bg: '#20150c' }), .675, 1.29, .722, booth);
+add(label('$4 · 4 Poses', .54, .15, { size: 120, bg: '#20150c' }), .675, 1.29, .722, booth);
 const SLOT_Y = 1.08;
 const slotPlate = box(.4, .09, .03, brass, .675, SLOT_Y, .71, booth);
 const slotCut = box(.32, .018, .012, dark, .675, SLOT_Y - .012, .728, booth);
@@ -459,7 +517,7 @@ let view = 'outside', flatness = 0;   // 0 = the 3D room, 1 = the flat drawing n
 const pos = VIEWS.outside[0].clone(), aim = VIEWS.outside[1].clone(), look = { x: 0, y: 0 };
 function viewOf(name) {
   const [p, a] = ((T.aero && AERO_VIEWS[name]) || VIEWS[name]).map(v => v.clone());
-  if (T.xmas && name === 'outside') { p.set(.5, 1.75, 5.25); a.set(0, 1.5, 0); }   // room for the wreath, tree and snowman
+  if ((T.xmas || T.puri) && name === 'outside') { p.set(.5, 1.75, 5.25); a.set(0, 1.5, 0); }   // room for the wreath, tree and snowman
   // at the computer, stand as close as still shows the whole monitor picture
   if (T.aero && name === 'seat') p.z = a.z + Math.max(.6, .68 / camera.aspect) / Math.tan(THREE.MathUtils.degToRad(camera.userData.inFov / 2));
   // narrow screens: step back outdoors so the booth still fits
@@ -524,7 +582,7 @@ function frame(now) {
   shapeCurtain(now / 1000);
   backDecor.visible = openness > 0;   // once seated it is edge-on and reads as smudges
   const blink = current === 'card' && !busy && (still || Math.floor(now / 380) % 2 === 0);
-  outline.visible = blink && !T.doodles && !T.aero;
+  outline.visible = blink && !T.doodles && !T.aero && !T.puri;
   if (diskLine) diskLine.visible = blink && !!T.aero;
   if (!still) twinkles.forEach((o, i) => o.scale.setScalar(.65 + .45 * Math.abs(Math.sin(now / 420 + i * 2.1))));
   if (!still) drifting.forEach(([o, y], i) => o.position.y = y + .05 * Math.sin(now / 1300 + i * 1.7));
@@ -554,7 +612,7 @@ function play(sound, from = 0) { sound.currentTime = from; sound.play().catch(()
 
 /* ---------- background music: one quiet loop per booth, cross-faded ---------- */
 // file and volume; the volumes even out how loud the four recordings are
-const MUSIC = { xmas: ['christmas', .13], classic: ['vintage', .16], sketch: ['doodle', .18], aero: ['y2k', .18] };
+const MUSIC = { xmas: ['christmas', .13], classic: ['vintage', .16], sketch: ['doodle', .18], aero: ['y2k', .18], puri: ['sticker', .15] };
 const tracks = {};
 // iPhones ignore audio.volume, so on a web page the level goes through Web Audio; a file:// page cannot
 const mixer = location.protocol.startsWith('http') ? new AudioContext() : null;
@@ -605,6 +663,53 @@ function crop(src, sw, sh, mirror, W = LAYOUTS[choice.layout].cw, H = LAYOUTS[ch
   x.drawImage(src, (W - sw * s) / 2, (H - sh * s) / 2, sw * s, sh * s);
   return c;
 }
+// Christmas: a Santa hat on the odd shots, Rudolph's antlers and nose on the even ones, and snow; baked into the photo
+let seenFaces = [], seenAt = 0, seenGap = 0;
+function festive(c, n, time, live) {
+  const x = c.getContext('2d'), W = c.width, H = c.height;
+  if (!live || time - seenAt > seenGap) {   // look again as often as the device can, or the hat trails behind the head
+    const from = performance.now();
+    seenFaces = faceFinder?.detect(c).faceLandmarks ?? [];
+    seenAt = time; seenGap = Math.min(150, (performance.now() - from) * 1.5);
+  }
+  for (const face of seenFaces) {
+    const at = i => [face[i].x * W, face[i].y * H], [lx, ly] = at(33), [rx, ry] = at(263);
+    const w = Math.hypot(at(454)[0] - at(234)[0], at(454)[1] - at(234)[1]);
+    const ball = (bx, by, r, light, dark) => {
+      const shade = x.createRadialGradient(bx - r * .35, by - r * .35, r * .1, bx, by, r);
+      shade.addColorStop(0, light); shade.addColorStop(1, dark);
+      x.fillStyle = shade; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
+    };
+    x.save(); x.translate(...at(n % 2 ? 10 : 4)); x.rotate(Math.atan2(ry - ly, rx - lx));
+    if (n % 2) {
+      x.fillStyle = '#d3202c'; x.beginPath(); x.moveTo(-.54 * w, -.05 * w);
+      x.quadraticCurveTo(-.2 * w, -.95 * w, .3 * w, -.72 * w); x.quadraticCurveTo(.68 * w, -.55 * w, .72 * w, -.12 * w);
+      x.quadraticCurveTo(.5 * w, -.36 * w, .42 * w, -.3 * w); x.lineTo(.54 * w, -.05 * w); x.fill();
+      ball(.72 * w, -.1 * w, .13 * w, '#ffffff', '#d9e2ee');
+      x.fillStyle = '#fbfdff'; x.beginPath(); x.roundRect(-.6 * w, -.14 * w, 1.2 * w, .22 * w, .11 * w); x.fill();
+    } else ball(0, 0, .12 * w, '#ff8a80', '#b80f1c');
+    x.restore();
+    if (n % 2) continue;
+    x.save(); x.translate(...at(10)); x.rotate(Math.atan2(ry - ly, rx - lx)); x.lineCap = x.lineJoin = 'round';
+    x.scale(1, Math.max(.45, Math.min(1, (at(10)[1] - 4) / (.88 * w))));   // squat ones when the head is near the top edge
+    for (const side of [-1, 1]) for (const [color, width] of [['#4a2c17', .11], ['#9a6a3f', .065]]) {   // a dark edge, then the antler
+      x.strokeStyle = color; x.lineWidth = width * w; x.beginPath();
+      const to = (u, v) => x.lineTo(side * u * w, -v * w), from = (u, v) => x.moveTo(side * u * w, -v * w);
+      from(.22, .02); to(.34, .34); to(.5, .56); to(.56, .82);
+      from(.34, .34); to(.18, .6);
+      from(.5, .56); to(.76, .68);
+      x.stroke();
+    }
+    x.restore();
+  }
+  x.fillStyle = '#ffffffd9';
+  const scatter = n => Math.abs(Math.sin(n) * 43758.5) % 1;   // evenly spread, no visible rows
+  for (let i = 0; i < 90; i++) {
+    const fx = (scatter(i + 1) * W + Math.sin(time / 900 + i) * 14 + W) % W, fy = (scatter(i + 101) * H + time * .03 * (1 + i % 3)) % H;
+    x.beginPath(); x.arc(fx, fy, W * (.003 + .002 * (i % 4)), 0, 7); x.fill();
+  }
+  return c;
+}
 // at the computer everyone is cut out and set under the bubble sky of the backdrop picture
 function cutOut(shot) {   // the person alone, or null if nobody is there
   const W = shot.width, H = shot.height, found = partFinder.segment(shot), m = found.categoryMask;
@@ -639,15 +744,15 @@ function develop(shot) {
   if (T.aero && partFinder && shot.person === undefined) shot.person = cutOut(shot);
   const source = T.aero ? onBackdrop(shot) : shot;
   const W = shot.width, H = shot.height, c = crop(source, W, H, false, W, H), x = c.getContext('2d'), img = x.getImageData(0, 0, W, H), d = img.data;
-  const f = T.aero && choice.tone === 'color' ? (r, g, b) => [r, g, b] : TONES[choice.tone].f;   // true colours at the computer
+  const f = T.puri ? (r, g, b) => [r * 1.05 + 14, g * 1.04 + 10, b * 1.04 + 14] : T.aero && choice.tone === 'color' ? (r, g, b) => [r, g, b] : TONES[choice.tone].f;   // true colours at the computer
   for (let i = 0; i < d.length; i += 4) {
-    const [r, g, b] = f(d[i], d[i + 1], d[i + 2]), grain = (Math.random() - .5) * 26;
+    const [r, g, b] = f(d[i], d[i + 1], d[i + 2]), grain = T.puri ? 0 : (Math.random() - .5) * 26;
     d[i] = r + grain; d[i + 1] = g + grain; d[i + 2] = b + grain;
   }
   x.putImageData(img, 0, 0);
   const v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .65);
   v.addColorStop(0, '#0000'); v.addColorStop(1, T.doodles ? '#00000066' : '#1a0d0488');
-  x.fillStyle = v; if (!T.aero) x.fillRect(0, 0, W, H);
+  x.fillStyle = v; if (!T.aero && !T.puri) x.fillRect(0, 0, W, H);
   return c;
 }
 function sprockets(x, w, h, wide = 15, tall = 20, gap = 40, edge = 8) {
@@ -666,7 +771,8 @@ function makePrint() {
   } else if (T.aero) {   // a glassy frame with bubbles
     const shine = x.createLinearGradient(0, 0, w, h); shine.addColorStop(0, '#ffffffaa'); shine.addColorStop(.35, '#ffffff11'); shine.addColorStop(1, '#ffffff00');
     x.fillStyle = shine; x.fillRect(0, 0, w, h); bubbles(x, w, h, 26, 5);
-  } else speckle(x, w, h, w * h / 70, .16);
+  } else if (T.puri) puriPaper(x, w, h, choice.frame);
+  else speckle(x, w, h, w * h / 70, .16);
   if (T.xmas) for (let i = 0; i < 260; i++) {
     x.fillStyle = choice.frame === 'frost' ? '#9fc3e8' : '#ffffffcc'; x.beginPath(); x.arc((i * 263.7) % w, (i * 431.3) % h, 1.5 + (i % 4), 0, 7); x.fill();
   }
@@ -681,10 +787,12 @@ function makePrint() {
   shots.forEach((s, i) => {
     const l = 30 + (i % cols) * (cw + 20), t = top + Math.floor(i / cols) * (ch + 20);
     x.drawImage(develop(s), l, t);
+    if (T.puri) { x.strokeStyle = '#fff'; x.lineWidth = 10; x.strokeRect(l, t, cw, ch); }
     if (film) { x.fillStyle = '#e8953a'; x.font = '600 14px ui-monospace, monospace'; x.textAlign = 'left'; x.fillText(stamp, l + 6, t + ch + 15); }
     if (framed) { x.strokeStyle = '#7f9db9'; x.lineWidth = 3; x.strokeRect(l - 1.5, t - 1.5, cw + 3, ch + 3); }
   });
-  x.strokeStyle = x.fillStyle = ink; x.lineWidth = 3; if (!T.aero && !film) x.strokeRect(14, 14, w - 28, h - 28);
+  x.strokeStyle = x.fillStyle = ink; x.lineWidth = 3; if (!T.aero && !film && !T.puri) x.strokeRect(14, 14, w - 28, h - 28);
+  if (T.puri) { x.fillStyle = '#ffffffee'; x.beginPath(); x.roundRect(40, h - 140, w - 80, 118, 40); x.fill(); x.fillStyle = ink; }
   x.textAlign = 'center';
   if (T.doodles) [[.1, h - 80], [.9, h - 66], [.19, h - 42], [.8, h - 118]].forEach(([u, y], n) => doodle(x, w * u, y, 20, n % 3));
   x.font = `68px ${T.display}, cursive`; x.fillText(T.title, w / 2, h - 82, w - 60);
@@ -794,6 +902,7 @@ const SCREENS = {
   ],
   shoot: () => [],
   drawing: () => [],
+  decorate: () => [],
   frame: () => [
     ...Object.entries(T.frames).map(([id, f], i) => ({ id, label: f.name, x: 620 + (i % 2) * 190, y: 140 + Math.floor(i / 2) * 150, w: 150, h: 100, swatch: f, go: () => restyle('frame', id) })),
     ...Object.entries(T.doodles ? {} : TONES).filter(([id]) => !T.aero || id !== 'sepia').map(([id, t], i) => ({ id, label: t.name, x: T.aero ? 660 + i * 140 : 596 + i * 134, y: T.aero ? 522 : 470, w: 122, h: T.aero ? 66 : 74, tone: true, go: () => restyle('tone', id) })),
@@ -825,6 +934,7 @@ function drawScreen(time) {
     if (video.videoWidth) {
       const { cw, ch } = LAYOUTS[choice.layout], vw = 768 * cw / ch;
       const view = crop(video, video.videoWidth, video.videoHeight, true);
+      if (T.xmas) festive(view, shot.n, time, true);
       g.drawImage(view, (1024 - vw) / 2, 0, vw, 768);
       if (T.doodles) { g.globalCompositeOperation = 'saturation'; g.fillStyle = '#888'; g.fillRect(0, 0, 1024, 768); g.globalCompositeOperation = 'source-over'; }
     }
@@ -835,8 +945,8 @@ function drawScreen(time) {
   }
   if (current === 'start') { title(T.title, 250, T.aero ? 76 : 88); text('Photobooth · four poses', 512, 360, 40); }
   if (current === 'layout') title('Choose your layout', 110, 56);
-  if (current === 'pay') { title('Payment', 280); text(T.doodles ? '$ 4.00' : '€ 4.00', 512, 410, 64); text(T.doodles ? 'Draw your own money' : T.aero ? 'Use the floppy drive below' : T.xmas ? 'Post your letter below' : 'Use the card reader below', 512, 520, 40); }
-  if (current === 'card') { title(T.doodles ? 'Trace the $' : T.aero ? 'Insert your disk' : T.xmas ? 'Post your letter' : 'Insert your card', 300, 64); text('↓', 512, 480 + Math.sin(time / 200) * 14, 110, T.fg); }
+  if (current === 'pay') { title('Payment', 280); text('$ 4.00', 512, 410, 64); text(T.doodles ? 'Draw your own money' : T.aero ? 'Use the floppy drive below' : T.xmas ? 'Post your letter below' : T.puri ? 'Pay with a sticker below' : 'Use the card reader below', 512, 520, 40); }
+  if (current === 'card') { title(T.doodles ? 'Trace the $' : T.aero ? 'Insert your disk' : T.xmas ? 'Post your letter' : T.puri ? 'Stick it in!' : 'Insert your card', 300, 64); text('↓', 512, 480 + Math.sin(time / 200) * 14, 110, T.fg); }
   if (current === 'drawing') {
     title(T.aero ? 'Loading...' : 'Drawing you...', 250, 64);
     text(`${shots.filter(s => s.drawing || s.person !== undefined).length} / ${shots.length}`, 512, 370, 48);
@@ -844,6 +954,11 @@ function drawScreen(time) {
     g.strokeStyle = T.fg; g.lineWidth = 18; g.lineCap = g.lineJoin = 'round'; g.beginPath();
     for (let x = 0; x <= inked * 560; x += 4) g.lineTo(232 + x, 500 + Math.sin(x / 22) * 28);
     g.stroke();
+  }
+  if (current === 'decorate') {
+    title(studio.done ? 'All done!' : 'Time to decorate!', 90, 52);
+    const k = Math.min(720 / printCanvas.width, 560 / printCanvas.height);
+    g.drawImage(printCanvas, 512 - printCanvas.width * k / 2, 170, printCanvas.width * k, printCanvas.height * k);
   }
   if (current === 'paid') {
     check(512, 250);
@@ -952,9 +1067,32 @@ async function pay(layout) {
   setScreen('card');
   await fly('card', 1000);
   if (T.doodles) drawMoney();
+  else if (T.puri) stickerSheet();
   else $('keys').replaceChildren(keyButton('card', T.aero ? 'Insert disk' : T.xmas ? 'Post letter' : 'Insert card', insertCard));
   if (T.xmas) { card.position.z = .2; card.visible = true; }   // the letter waits in front of the slot
   busy = false;
+}
+
+function stickerSheet() {
+  const peel = $('peel');
+  let from = null, far = 0, dragged = false;
+  peel.className = ''; peel.disabled = false; peel.style.cssText = ''; $('sheet').hidden = false;
+  peel.onpointerdown = e => { peel.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY]; far = 0; dragged = false; peel.classList.add('lifted'); };
+  peel.onpointermove = e => {
+    if (!from) return;
+    const x = e.clientX - from[0], y = e.clientY - from[1];
+    far = Math.hypot(x, y); dragged ||= far > 6;
+    peel.style.setProperty('--x', `${x}px`); peel.style.setProperty('--y', `${y}px`);
+  };
+  peel.onpointerup = peel.onpointercancel = () => { from = null; peel.classList.remove('lifted'); };
+  peel.onclick = async e => {   // a tap or the keyboard peels it too
+    if (e.detail && dragged && far < 60) return peel.style.cssText = '';   // barely moved: it sticks back down
+    peel.disabled = true; peel.classList.add('off');
+    await wait(700);
+    $('sheet').hidden = true; card.position.z = .2; card.visible = true;   // now it is in your hand, at the slot
+    await wait(350);
+    insertCard();
+  };
 }
 
 async function insertCard() {
@@ -969,7 +1107,7 @@ async function insertCard() {
     return paid();
   }
   card.visible = true;
-  if (T.xmas) {   // the letter is posted: it goes all the way in and stays there
+  if (T.xmas || T.puri) {   // the letter or sticker is posted: it goes all the way in and stays there
     await tween(1300, k => card.position.z = .2 - .19 * ease(k));
     card.visible = false;
     led.material.color.set('#4dff6a');
@@ -1054,11 +1192,13 @@ async function ready() {
   busy = true;
   if (!await camReady) { setScreen('nocam'); busy = false; return; }
   shots = []; shot = { n: 1, count: 0 }; setScreen('shoot');
+  if (T.xmas) { loadFace(); for (let i = 0; i < 40 && !faceFinder; i++) await wait(200); }   // the hat needs the face model; snow alone if it never comes
   for (let i = 0; i < 4; i++) {
     shot.n = i + 1;
     for (let n = 3; n > 0; n--) { shot.count = n; await wait(1000); }   // silent countdown
     shot.count = 0;
-    shots.push(crop(video, video.videoWidth, video.videoHeight, true));
+    const photo = crop(video, video.videoWidth, video.videoHeight, true);
+    shots.push(T.xmas ? festive(photo, i + 1, performance.now()) : photo);
     play(shutterSound, .24);   // the recording opens with a quarter second of silence
     $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
     await wait(1200);
@@ -1078,6 +1218,11 @@ async function pickFrame() {
       await tween(350, k => inked = Math.max(inked, from + (to - from) * k));
     }
     await wait(350);
+  }
+  if (T.puri) {   // first on the booth's screen, then out to the big page; stays busy until that closes
+    studio.done = false; printCanvas = makePrint(); setScreen('decorate');
+    await wait(1500);
+    return openStudio();
   }
   printCanvas = makePrint();
   setScreen('frame');
@@ -1122,6 +1267,7 @@ $('files').onchange = async e => {
   try {
     const images = await Promise.all(files.map(f => createImageBitmap(f)));
     shots = [0, 1, 2, 3].map(i => { const m = images[i % images.length]; return crop(m, m.width, m.height); });
+    if (T.xmas) { await Promise.race([loadFace(), wait(8000)]); shots.forEach((c, i) => festive(c, i + 1, i * 7919)); }
   } catch {
     $('printMsg').textContent = '';
     alert('One of those files could not be opened. Choose JPG or PNG photos.');
@@ -1168,7 +1314,7 @@ function hit(e) {
   if (active === 'mirror') return mirrorHit();
   if (view === 'outside' && ray.intersectObjects(T.aero ? [screen, monitor] : [curtain]).length) return { id: 'enter', go: enter };
   if (view === 'slot' && ray.intersectObject(paper).length) return { go: save };
-  if (view === 'card' && !T.doodles && ray.intersectObjects(T.aero ? [reader, floppy] : [reader], true).length) return { go: insertCard };
+  if (view === 'card' && !T.doodles && !T.puri && ray.intersectObjects(T.aero ? [reader, floppy] : [reader], true).length) return { go: insertCard };
   if (view === 'seat') {
     const uv = ray.intersectObject(screen)[0]?.uv;
     if (!uv) return !T.aero && ray.intersectObject(curtain).length ? { go: leave } : undefined;
@@ -1305,7 +1451,7 @@ function shaky(geometry) {
   }
   return new LineSegmentsGeometry().setPositions(out);
 }
-const SIGNS = { 'The Red Curtain': 'Doodle Booth', 'Photographs · 4 Poses': 'draw yourself in!', '4 Euros · 4 Poses': '$4 · 4 Poses' };
+const SIGNS = { 'The Red Curtain': 'Doodle Booth', 'Photographs · 4 Poses': 'draw yourself in!' };
 let looks;   // mesh -> its two materials, built the first time the visitor goes next door
 // the pinned prints next door are what the drawn booth itself would print
 function doodlePrint(seed, format) {
@@ -1798,16 +1944,50 @@ function xmasUp() {
   ball(.032, redTrim, 0, 2.735, .79);
   // lights and holly round the screen inside
   lights([[-.4, 1.68, .035], [-.4, 1.09, .035], [.4, 1.09, .035], [.4, 1.68, .035]], .1, panel, .008);
-  // the tree, with its star
+  // the tree: six ragged tiers in a red tub, snow on the tips, baubles, bows, candy canes and a spiral of lights
   const tree = new THREE.Group(); tree.position.set(-1.68, 0, .3); booth.add(tree);
-  extra(new THREE.CylinderGeometry(.07, .09, .25, 16), paintMat('#6b4226'), 0, .13, 0, tree);
-  [[.5, .62, .52], [.41, .55, .9], [.32, .48, 1.25], [.22, .42, 1.56]].forEach(([r, h, y]) => {
-    extra(new THREE.ConeGeometry(r, h, 28), green, 0, y, 0, tree);
-    extra(new THREE.TorusGeometry(r * .93, .022, 8, 36), white, 0, y - h / 2 + .02, 0, tree).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 9; i++) { const a = i * .7 + y * 3, down = .12 + rand() * .2, at = r * (1 - (.5 - down)) * .98; lit(ball(.026, bulbs[i % 4], at * Math.cos(a), y - h * down, at * Math.sin(a), tree), .026); }
+  extra(new THREE.CylinderGeometry(.17, .125, .22, 24), redTrim, 0, .11, 0, tree);
+  extra(new THREE.TorusGeometry(.17, .024, 8, 32), white, 0, .22, 0, tree).rotation.x = Math.PI / 2;
+  extra(new THREE.CylinderGeometry(.06, .07, .2, 12), paintMat('#6b4226'), 0, .3, 0, tree);
+  const needles = ['#b9dcc0', '#e4ffe6'].map(c => new THREE.MeshStandardMaterial({ map: pine.map, color: c, roughness: .8, flatShading: true, side: THREE.DoubleSide }));
+  const bauble = ['#d8202e', '#f4f8ff', '#8fc9f2', '#ff6f8d'].map(c => new THREE.MeshStandardMaterial({ color: c, metalness: .55, roughness: .18, emissive: c, emissiveIntensity: .18 }));
+  const cane = paintMat('#ffffff', { map: tex(paint(512, 32, x => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#ffffff' : '#c9141f'; x.fillRect(i * 32, 0, 32, 32); } })), roughness: .35 });
+  const hook = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -.08], [0, .02], [.012, .055], [.042, .06], [.062, .035], [.062, .012]].map(([x, y]) => V(x, y, 0))), 32, .013, 8);
+  const tiers = [[.56, .5, .55], [.49, .47, .78], [.41, .44, 1.01], [.33, .41, 1.23], [.25, .38, 1.45], [.17, .36, 1.67]];
+  tiers.forEach(([r, h, y], level) => {
+    const cone = new THREE.ConeGeometry(r, h, 40, 5, true), p = cone.attributes.position;
+    for (let i = 0; i < p.count; i++) {   // every other rib reaches further and hangs lower, like boughs
+      const t = .5 - p.getY(i) / h, out = Math.abs(Math.round(Math.atan2(p.getX(i), p.getZ(i)) / Math.PI * 20)) % 2;
+      const k = 1 + t * t * (out ? .14 : -.08);
+      p.setXYZ(i, p.getX(i) * k, p.getY(i) - (out ? t * t * t * .06 : 0), p.getZ(i) * k);
+    }
+    cone.computeVertexNormals();
+    extra(cone, needles[level % 2], 0, y, 0, tree);
+    // a point on this tier: a round from the front, t of the way down
+    const on = (a, t, lift = .02) => [(r * t + lift) * Math.sin(a), y + h / 2 - t * h, (r * t + lift) * Math.cos(a)];
+    for (let k = 1; k < 40; k += 2) ball(.02, white, ...on(k / 20 * Math.PI, 1.08, 0), tree).scale.set(1.2, .5, 1.2);   // snow on the bough tips
+    const n = Math.round(r * 14) + 1;
+    for (let j = 0; j < n; j++) ball(.034 + rand() * .012, bauble[(j + level) % 4], ...on(-1.8 + 3.6 * (j + .5) / n + (rand() - .5) * .3, .7 + rand() * .22, .035), tree);
   });
-  const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .05 : .12; star[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a)); }
-  extra(new THREE.ExtrudeGeometry(star, { depth: .03, bevelEnabled: false }), bulbs[1], 0, 1.84, -.015, tree);
+  for (const [a, level, t] of [[-.55, 0, .62], [.75, 1, .66], [-.15, 2, .6], [.45, 3, .66]]) {
+    const [r, h, y] = tiers[level], c = extra(hook, cane, (r * t + .07) * Math.sin(a), y + h / 2 - t * h, (r * t + .07) * Math.cos(a), tree);
+    c.rotation.set(0, a * .5, a > 0 ? -.3 : .3);
+  }
+  for (const [a, level, t] of [[.2, 0, .7], [-.9, 1, .7], [.8, 2, .72], [-.35, 4, .75]]) {
+    const [r, h, y] = tiers[level], at = [(r * t + .07) * Math.sin(a), y + h / 2 - t * h, (r * t + .07) * Math.cos(a)];
+    for (const side of [-1, 1]) {
+      extra(new THREE.ConeGeometry(.032, .08, 4), redTrim, at[0] + side * .038, at[1], at[2], tree).rotation.z = side * Math.PI / 2;
+      extra(new THREE.ConeGeometry(.018, .09, 4), redTrim, at[0] + side * .022, at[1] - .05, at[2], tree).rotation.z = -side * .45;
+    }
+    ball(.02, redTrim, ...at, tree);
+  }
+  lights(Array.from({ length: 90 }, (_, i) => {
+    const s = i / 89, a = s * Math.PI * 7, out = .57 - s * .46;
+    return [out * Math.sin(a), .38 + s * 1.36, out * Math.cos(a)];
+  }), .15, tree, .017);
+  const star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .06 : .145; star[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a)); }
+  extra(new THREE.ExtrudeGeometry(star, { depth: .03, bevelEnabled: true, bevelSize: .008, bevelThickness: .01 }), bulbs[1], 0, 1.96, -.015, tree);
+  const shine = new THREE.Sprite(halo); shine.scale.setScalar(.62); shine.raycast = () => {}; shine.position.set(0, 1.96, .03); shine.userData.only = 'xmas'; shine.visible = false; tree.add(shine); xmasMats.set(shine, halo);
   // presents
   const gift = (x, z, s, body, ribbon) => {
     block(s, s * .8, s, body, x, s * .4, z); block(s * 1.02, s * .82, s * .18, ribbon, x, s * .41, z); block(s * .18, s * .82, s * 1.02, ribbon, x, s * .41, z);
@@ -1850,7 +2030,222 @@ function xmasUp() {
   set.add(snowfall); xmasMats.set(snowfall, snowfall.material);
 }
 
+/* ---------- right of everything: the pink sticker-photo booth ---------- */
+const PURI = '"Chewy"';
+let puriMats;
+const emoji = (x, mark, cx, cy, size, angle = 0) => {
+  x.save(); x.translate(cx, cy); x.rotate(angle); x.font = `${size}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#e8247a'; x.fillText(mark, 0, 0); x.restore();
+};
+const heartPath = (x, cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy + r * .9); x.bezierCurveTo(cx - r * 1.6, cy - r * .2, cx - r * .7, cy - r * 1.3, cx, cy - r * .45); x.bezierCurveTo(cx + r * .7, cy - r * 1.3, cx + r * 1.6, cy - r * .2, cx, cy + r * .9); x.closePath(); };
+const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// the patterned frames of a finished print
+function puriPaper(x, w, h, frame) {
+  const rand = seeded(11);
+  if (frame === 'holo') {
+    const g = x.createLinearGradient(0, 0, w, h);
+    ['#ffc7ec', '#c9e7ff', '#d6ffe4', '#fff6bd', '#e3ccff', '#ffc7ec', '#bfeaff', '#ffd6f2'].forEach((c, i, all) => g.addColorStop(i / (all.length - 1), c));
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w * h / 9000; i++) { const px = rand() * w, py = rand() * h, r = 2 + rand() * 9; x.fillStyle = '#ffffffcc'; x.beginPath(); x.moveTo(px - r, py); x.quadraticCurveTo(px, py, px, py - r); x.quadraticCurveTo(px, py, px + r, py); x.quadraticCurveTo(px, py, px, py + r); x.quadraticCurveTo(px, py, px - r, py); x.fill(); }
+  } else if (frame === 'leopard') {
+    x.fillStyle = '#f4b8cf'; x.fillRect(0, 0, w, h); x.lineCap = 'round';
+    for (let gy = 0; gy < h; gy += 58) for (let gx = 0; gx < w; gx += 58) {
+      const px = gx + rand() * 34, py = gy + rand() * 34, r = 9 + rand() * 10, turn = rand() * 7;
+      x.fillStyle = '#c4627f'; x.beginPath(); x.ellipse(px, py, r * .75, r * .55, turn, 0, 7); x.fill();
+      x.strokeStyle = '#2b1420'; x.lineWidth = r * .5;
+      for (const [from, to] of [[0, 1.5], [2.3, 3.6], [4.4, 5.5]]) { x.beginPath(); x.arc(px, py, r, turn + from, turn + to); x.stroke(); }
+    }
+  } else if (frame === 'heart') {
+    x.fillStyle = '#ff5fa2'; x.fillRect(0, 0, w, h);
+    for (let row = 0; row * 52 < h + 52; row++) for (let col = 0; col * 52 < w + 52; col++) { x.fillStyle = (row + col) % 2 ? '#ffd3e5' : '#fff'; heartPath(x, col * 52 + (row % 2) * 26, row * 52, 9); x.fill(); }
+  } else if (frame === 'checker') {
+    for (let row = 0; row * 30 < h; row++) for (let col = 0; col * 30 < w; col++) { x.fillStyle = (row + col) % 2 ? '#ff9cc6' : '#fff0f7'; x.fillRect(col * 30, row * 30, 30, 30); }
+  } else {
+    x.fillStyle = frame === 'baby' ? '#ffd6e7' : '#ffffff'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w * h / 16000; i++) { x.fillStyle = frame === 'baby' ? '#ffffff' : '#ffc2da'; heartPath(x, rand() * w, rand() * h, 4 + rand() * 6); x.fill(); }
+  }
+}
+function puriUp() {
+  puriMats = new Map();
+  const rand = seeded(5);
+  const tex = (w, h, fn) => paint(w, h, fn);
+  const shiny = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: .3, clearcoat: 1, clearcoatRoughness: .2, ...extra });
+  const picture = map => new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false });
+  const body = shiny('#ffffff', { map: tex(512, 512, x => { x.fillStyle = '#ff9ec8'; x.fillRect(0, 0, 512, 512); for (let row = 0; row < 9; row++) for (let col = 0; col < 9; col++) { x.fillStyle = '#ffc3dd'; heartPath(x, col * 60 + (row % 2) * 30, row * 60, 11); x.fill(); } }) });
+  const trim = shiny('#ff3f93');
+  const drape = new THREE.MeshPhysicalMaterial({ map: tex(512, 512, x => { x.fillStyle = '#ffd1e5'; x.fillRect(0, 0, 512, 512); for (let row = 0; row < 11; row++) for (let col = 0; col < 8; col++) { x.fillStyle = '#ff5fa2'; heartPath(x, col * 66 + (row % 2) * 33, row * 48, 10); x.fill(); } }), vertexColors: true, roughness: .8, sheen: .6, sheenColor: '#ffffff', side: THREE.DoubleSide });
+  const wallArt = picture(tex(2048, 1024, x => {
+    const g = x.createLinearGradient(0, 0, 0, 1024); g.addColorStop(0, '#ffb8da'); g.addColorStop(.6, '#ffdcec'); g.addColorStop(1, '#fff0f7'); x.fillStyle = g; x.fillRect(0, 0, 2048, 1024);
+    for (let i = 0; i < 24; i++) { x.fillStyle = '#ffffff55'; x.beginPath(); x.moveTo(1024, 620); x.arc(1024, 620, 1800, i * Math.PI / 12, i * Math.PI / 12 + .12); x.fill(); }
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 14; col++) { const px = col * 150 + (row % 2) * 75 + rand() * 30, py = row * 130 + 40 + rand() * 30; x.fillStyle = rand() > .5 ? '#ffffff' : '#ff86bb'; heartPath(x, px, py, 9 + rand() * 16); x.fill(); }
+  }));
+  const tiles = tex(512, 512, x => { for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) { x.fillStyle = (row + col) % 2 ? '#ff8ec0' : '#fff5fa'; x.fillRect(col * 64, row * 64, 64, 64); } });
+  tiles.repeat.set(5, 5);
+  const ground = shiny('#ffffff', { map: tiles, roughness: .25 });
+  const signs = { 'The Red Curtain': 'Sticker Booth', 'Photographs · 4 Poses': 'cute only!', '$4 · 4 Poses': '$4 · cute poses', 'Thank You': 'love ya', 'Card': 'Sticker' };
+  // every surface gets its own copy, so it can be clipped to this room
+  const copies = new Map();
+  const copyOf = m => copies.get(m) || copies.set(m, m.clone()).get(m);
+  for (const [o] of looks) {
+    const original = looks.get(o).real, { text, size, dim } = o.userData;
+    let m = original === wood ? body : original === brass ? trim : copyOf(original);
+    if (o === curtain) m = drape;
+    else if (o === wall) m = wallArt;
+    else if (o === floor) m = ground;
+    else if (o === under) m = new THREE.MeshBasicMaterial({ color: '#ff9cc6', fog: false });
+    else if (size?.[0] === 14) m = trim;
+    else if (text) { m = original.clone(); m.map = label(signs[text] || text, ...dim, { font: PURI, size: o.userData.size * .8, color: '#ffffff', bg: '#ff3f93' }).material.map; }
+    puriMats.set(o, m);
+  }
+  const extra = (geo, m, x, y, z, parent = booth) => {
+    const o = add(new THREE.Mesh(geo, m), x, y, z, parent);
+    o.userData.only = 'puri'; o.visible = false; o.raycast = () => {};
+    puriMats.set(o, m);
+    return o;
+  };
+  const white = shiny('#ffffff'), hot = shiny('#ff3f93'), soft = shiny('#ffb3d4'), gold = shiny('#ffe36e', { emissive: '#665000' }), lilac = shiny('#d3b3ff');
+  const shape = (draw, depth = .05) => { const s = new THREE.Shape(); draw(s); return new THREE.ExtrudeGeometry(s, { depth, bevelThickness: .018, bevelSize: .016, curveSegments: 20 }); };
+  const heart = r => shape(s => { s.moveTo(0, -r * .9); s.bezierCurveTo(-r * 1.6, r * .2, -r * .7, r * 1.3, 0, r * .45); s.bezierCurveTo(r * .7, r * 1.3, r * 1.6, r * .2, 0, -r * .9); });
+  const star = r => shape(s => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, d = i % 2 ? r * .5 : r; s[i ? 'lineTo' : 'moveTo'](d * Math.cos(a), d * Math.sin(a)); } });
+  // a big ribbon on the roof
+  for (const side of [-1, 1]) {
+    const loop = extra(new THREE.TorusGeometry(.17, .07, 14, 36), hot, side * .24, 2.9, .66); loop.scale.set(1.25, .8, .8); loop.rotation.z = side * .35;
+    extra(new THREE.ConeGeometry(.09, .34, 4), hot, side * .13, 2.73, .72).rotation.z = side * .7;
+  }
+  extra(new THREE.SphereGeometry(.09, 24, 16), hot, 0, 2.89, .7);
+  // pearl bulbs round the front, glowing pink and white
+  const bulbs = ['#ffffff', '#ffd0ea'].map(c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+  const pearl = (x, y, z, i) => extra(new THREE.SphereGeometry(.026, 14, 10), bulbs[i % 2], x, y, z);
+  for (let i = 0; i <= 16; i++) for (const side of [-1, 1]) pearl(side * 1.14, .15 + i * .14, .75, i);
+  for (let i = 0; i <= 16; i++) pearl(-1.12 + i * .14, 2.72, .72, i);
+  // hearts and stars floating beside the booth
+  [[heart(.2), hot, -1.6, 2.15], [star(.15), gold, -1.95, 1.55], [heart(.13), lilac, -1.5, 1.0], [star(.12), white, -1.75, .45], [heart(.17), soft, 1.6, 2.35], [star(.17), gold, 1.55, 1.55], [heart(.14), hot, 1.95, .95], [star(.1), lilac, 1.55, .4]].forEach(([geo, m, x, y], i) => {
+    const o = extra(geo, m, x, y, .3); o.rotation.z = (i % 2 ? 1 : -1) * .25; drifting.push([o, y]);
+  });
+  // you pay with a sticker: a die-cut heart that goes into the slot
+  const coin = picture(paint(256, 256, x => {
+    x.fillStyle = '#fff'; heartPath(x, 128, 128, 104); x.fill();
+    x.fillStyle = '#ff3f93'; heartPath(x, 128, 128, 82); x.fill();
+    x.fillStyle = '#ffffffaa'; x.beginPath(); x.ellipse(84, 92, 22, 13, -.7, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.font = `52px ${PURI}`; x.textAlign = 'center'; x.fillText('$4', 128, 146);
+  }));
+  coin.alphaTest = .5;
+  $('sheet').style.setProperty('--sticker', `url(${coin.map.image.toDataURL()})`);
+  extra(new THREE.PlaneGeometry(.11, .11), coin, 0, .004, 0, card).rotation.x = -Math.PI / 2;
+}
+/* the decorating screen: stickers, pen and typing on top of the finished print */
+const STICKS = ['💖', '🎀', '⭐', '🌸', '🍓', '🍒', '👑', '🦋', '✨', '🐰', '🧸', '🐱', '💋', '🍭', '🌈', '💎'];
+const INKS = ['#ffffff', '#ff3f93', '#ffb3d4', '#1d1016', '#ffe36e', '#7fd6ff', '#c59bff'];
+const studio = { items: [], base: null, tool: 'sticker', stick: STICKS[0], ink: '#ff3f93', size: 1, held: null, line: null, shift: [0, 0] };
+function paintItem(x, item) {
+  const w = x.canvas.width;
+  x.save(); x.lineCap = x.lineJoin = 'round';
+  if (item.line) {   // a pen stroke with a white edge, or a dark edge when the pen itself is white
+    for (const [color, width] of [[item.ink === '#ffffff' ? '#ff6fae' : '#ffffff', item.r * 1.9], [item.ink, item.r]]) {
+      x.strokeStyle = color; x.lineWidth = width; x.beginPath(); item.line.forEach(p => x.lineTo(...p)); if (item.line.length === 1) x.lineTo(item.line[0][0] + .1, item.line[0][1]); x.stroke();
+    }
+  } else if (item.mark) {
+    x.shadowColor = '#fff'; x.shadowBlur = item.r * .16;
+    for (let i = 0; i < 4; i++) emoji(x, item.mark, ...item.at, item.r * 2);
+  } else {
+    x.font = `${item.r * 1.5}px ${PURI}, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.strokeStyle = item.ink === '#ffffff' ? '#ff3f93' : '#ffffff'; x.lineWidth = item.r * .36; x.strokeText(item.text, ...item.at);
+    x.fillStyle = item.ink; x.fillText(item.text, ...item.at);
+    item.half = Math.min(w, x.measureText(item.text).width / 2);
+  }
+  x.restore();
+}
+function paintStudio() {
+  const x = $('art').getContext('2d');
+  x.drawImage(studio.base, 0, 0);
+  for (const item of studio.items) paintItem(x, item);
+}
+function reframe(id) {
+  choice.frame = id; studio.base = makePrint();
+  for (const b of $('frames').children) b.toggleAttribute('aria-pressed', b.dataset.frame === id);
+  paintStudio();
+}
+function pickTool(tool) {
+  studio.tool = tool;
+  for (const b of $('tabs').children) b.toggleAttribute('aria-pressed', b.dataset.tool === tool);
+  for (const pane of $('studio').querySelectorAll('[data-pane]')) pane.hidden = !pane.dataset.pane.split(' ').includes(tool);
+  $('art').style.cursor = tool === 'draw' ? 'crosshair' : 'pointer';
+}
+// adds where the finger lands, or picks up what is already there
+function studioDown(e) {
+  const art = $('art'), box = art.getBoundingClientRect(), at = [(e.clientX - box.left) * art.width / box.width, (e.clientY - box.top) * art.height / box.height];
+  const unit = art.width / 600 * (choice.layout === 'grid' ? .75 : 1);
+  art.setPointerCapture(e.pointerId);
+  if (studio.tool === 'draw') studio.items.push(studio.line = { line: [at], ink: studio.ink, r: 9 * unit * studio.size });
+  else {
+    const found = [...studio.items].reverse().find(i => i.at && Math.abs(at[0] - i.at[0]) < (i.text ? i.half : i.r) && Math.abs(at[1] - i.at[1]) < i.r);
+    if (found) studio.shift = [found.at[0] - at[0], found.at[1] - at[1]], studio.held = found;
+    else if (studio.tool === 'sticker') studio.items.push(studio.held = { mark: studio.stick, at, r: 46 * unit * studio.size }), studio.shift = [0, 0];
+    else if (studio.tool === 'type') {
+      const text = $('words').value.trim();
+      if (!text) return $('words').focus();
+      studio.items.push(studio.held = { text, at, ink: studio.ink, r: 30 * unit * studio.size }), studio.shift = [0, 0];
+    }
+  }
+  paintStudio();
+}
+function studioMove(e) {
+  if (!studio.line && !studio.held) return;
+  const art = $('art'), box = art.getBoundingClientRect(), at = [(e.clientX - box.left) * art.width / box.width, (e.clientY - box.top) * art.height / box.height];
+  if (studio.line) studio.line.line.push(at); else studio.held.at = [at[0] + studio.shift[0], at[1] + studio.shift[1]];
+  paintStudio();
+}
+function openStudio() {
+  studio.items = []; studio.held = studio.line = null;
+  const art = $('art');
+  choice.frame = Object.keys(T.frames)[0];
+  studio.base = makePrint(); art.width = studio.base.width; art.height = studio.base.height;
+  $('studio').hidden = false; pickTool('sticker'); reframe(choice.frame);
+  return zoom(true);
+}
+// the decorating page grows out of the booth's little screen, and goes back into it
+function zoom(out) {
+  const view = renderer.domElement.getBoundingClientRect();
+  const corners = [[-.32, .24], [.32, -.24]].map(([x, y]) => {
+    const p = screen.localToWorld(V(x, y, 0)).project(camera);
+    return [view.left + (p.x + 1) / 2 * view.width, view.top + (1 - p.y) / 2 * view.height];
+  });
+  const [[left, top], [right, bottom]] = corners;
+  const small = { transformOrigin: '0 0', transform: `translate(${left}px, ${top}px) scale(${(right - left) / innerWidth}, ${(bottom - top) / innerHeight})`, opacity: .2 };
+  const full = { transformOrigin: '0 0', transform: 'none', opacity: 1 };
+  return $('studio').animate(out ? [small, full] : [full, small], { duration: still ? 1 : 700, easing: 'cubic-bezier(.6, 0, .25, 1)' }).finished;
+}
+function studioDone() { $('studio').hidden = true; busy = false; }
+{
+  const make = (into, data, label, go) => {
+    const b = document.createElement('button'); b.type = 'button'; Object.assign(b.dataset, data); b.textContent = label; b.onclick = go; into.append(b); return b;
+  };
+  for (const mark of STICKS) make($('stickers'), { stick: mark }, mark, () => { studio.stick = mark; for (const b of $('stickers').children) b.toggleAttribute('aria-pressed', b.dataset.stick === mark); });
+  $('stickers').firstElementChild.setAttribute('aria-pressed', '');
+  for (const ink of INKS) {
+    const b = make($('inks'), { ink }, '', () => { studio.ink = ink; for (const o of $('inks').children) o.toggleAttribute('aria-pressed', o.dataset.ink === ink); });
+    b.style.background = ink; b.setAttribute('aria-label', `Colour ${ink}`); b.toggleAttribute('aria-pressed', ink === studio.ink);
+  }
+  for (const b of $('tabs').children) b.onclick = () => pickTool(b.dataset.tool);
+  $('size').oninput = e => studio.size = +e.target.value;
+  $('art').onpointerdown = studioDown; $('art').onpointermove = studioMove;
+  $('art').onpointerup = $('art').onpointercancel = () => studio.line = studio.held = null;
+  $('undo').onclick = () => { studio.items.pop(); paintStudio(); };
+  $('reshoot').onclick = () => { studioDone(); ready(); };   // shoots again from the booth
+  $('toPrint').onclick = async () => {   // back into the booth, and out comes the print
+    if (studio.done) return;
+    studio.done = true;
+    printCanvas = document.createElement('canvas'); printCanvas.width = $('art').width; printCanvas.height = $('art').height;
+    printCanvas.getContext('2d').drawImage($('art'), 0, 0);
+    await zoom(false);
+    $('studio').hidden = true;
+    await wait(900);
+    leaveAndPrint();
+  };
+}
+
 const THEMES = {
+  puri: { title: 'Sticker Booth', display: PURI, body: PURI, fg: '#b01760', screen: '#ffe3f0', plate: '#ffffff', plateOn: '#ffd0e6', line: '#ff6fae', on: '#ff2f8b', onInk: '#ffffff', sky: '#ffc4de', puri: true, tone: 'color', mock: ['#ffffff', '#ff8ec0'],
+    frames: { white: { name: 'White', bg: '#ffffff', ink: '#ff3f93' }, baby: { name: 'Baby Pink', bg: '#ffd6e7', ink: '#e8247a' }, leopard: { name: 'Leopard', bg: '#f4b8cf', ink: '#ff3f93' }, holo: { name: 'Hologram', bg: '#e3ccff', ink: '#b5409a' }, heart: { name: 'Heart', bg: '#ff5fa2', ink: '#ff3f93' }, checker: { name: 'Checker', bg: '#ff9cc6', ink: '#e8247a' } } },
   xmas: { title: 'Merry Booth', display: DISPLAY, body: '"Libre Caslon Text"', fg: '#fff4dc', screen: '#0f2f22', plate: '#163d2d', plateOn: '#1f5940', line: '#fff4dc77', on: '#fff', onInk: '#8e1018', sky: '#0b1630', xmas: true, tone: 'color', mock: ['#fff4dc', '#b3121f'],
     frames: { holly: { name: 'Holly', bg: '#14503a', ink: '#fff4dc' }, berry: { name: 'Berry', bg: '#8e1018', ink: '#fff4dc' }, frost: { name: 'Snow', bg: '#eef4fb', ink: '#14503a' }, night: { name: 'Night', bg: '#14244a', ink: '#fff4dc' } } },
   classic: { title: 'The Red Curtain', display: DISPLAY, body: '"Libre Caslon Text"', fg: '#f3e6cc', screen: '#0b0806', plate: '#16110e', plateOn: '#2c2520', line: '#f3e6cc55', on: '#fff', onInk: '#1f1710', sky: '#1a100c', tone: 'sepia', mock: ['#efe4cb', '#6d5a47'],
@@ -1866,17 +2261,19 @@ function unlit(m, on, base) {
   m.color.set(on ? '#000' : base); m.emissive.set(on ? '#fff' : '#000');
   m.emissiveMap = on ? m.map : null; m.toneMapped = !on; m.needsUpdate = true;
 }
-const ORDER = ['mirror', 'xmas', 'classic', 'sketch', 'aero'];   // left to right
-let active = 'classic', built = false;
+const ORDER = ['mirror', 'xmas', 'classic', 'sketch', 'aero', 'puri'];   // left to right
+let active = 'xmas', built = false;   // the booth a visitor meets first
 function dress(name) {
   if (!looks) sketchUp();
   if (!aeroMats) aeroUp();
   if (!xmasMats) xmasUp();
+  if (!puriMats) puriUp();
   const drawn = name === 'sketch', glossy = name === 'aero';
   T = THEMES[name];
   for (const [mesh, m] of looks) mesh.material = drawn ? m.sketch : m.real;
   if (glossy) for (const [mesh, m] of aeroMats) mesh.material = m;
   if (name === 'xmas') for (const [mesh, m] of xmasMats) mesh.material = m;
+  if (name === 'puri') for (const [mesh, m] of puriMats) mesh.material = m;
   set.traverse(o => {
     if (o.userData.line) o.visible = drawn;
     if (o.userData.only) o.visible = o.userData.only === name;
@@ -1896,22 +2293,27 @@ function dress(name) {
   document.body.classList.toggle('sketch', drawn);
   document.body.classList.toggle('aero', glossy);
   document.body.classList.toggle('xmas', name === 'xmas');
-  card.material.visible = name !== 'xmas';   // the envelope stands in for the card and its chip
-  for (const part of card.children) if (!part.userData.only) part.visible = name !== 'xmas';
+  document.body.classList.toggle('puri', name === 'puri');
+  card.material.visible = name !== 'xmas' && name !== 'puri';   // the envelope stands in for the card and its chip
+  for (const part of card.children) if (!part.userData.only) part.visible = name !== 'xmas' && name !== 'puri';
   document.title = `${T.title} Photobooth`;
   choice.frame = Object.keys(T.frames)[0];
   choice.tone = T.tone;
   choice.backdrop = 'meadow';
   unlit(card.material, drawn, '#d8d2c4');
-  if ((drawn || glossy) && built) loadFaces();
+  if (built && (drawn || glossy)) loadFaces(); else if (built && T.xmas) loadFace();
 }
 sketchUp();
 aeroUp();
 xmasUp();
-dress(active); built = true;
+puriUp();
+dress(active); built = true; scene.background.set(T.sky);
 const markBooth = () => { for (const b of $('picker').children) b.toggleAttribute('aria-current', b.dataset.booth === active); };
 for (const b of $('picker').children) b.onclick = () => visit(b.dataset.booth);
 markBooth();
+for (const [id, f] of Object.entries(THEMES.puri.frames)) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.frame = id; b.textContent = f.name; b.onclick = () => reframe(id); $('frames').append(b);
+}
 $('mute').onclick = () => {
   quiet = !quiet;
   $('mute').setAttribute('aria-pressed', quiet);
@@ -2061,7 +2463,7 @@ async function visit(name) {
   if (name === 'mirror') {
     room ||= mirrorUp();
     lampSwitch(room.on); lookIn(); mirrorKeys();
-    document.title = 'Mirror'; document.body.classList.remove('sketch', 'aero', 'xmas'); document.body.classList.add('mirror');
+    document.title = 'Mirror'; document.body.classList.remove('sketch', 'aero', 'xmas', 'puri'); document.body.classList.add('mirror');
   } else {
     document.body.classList.remove('mirror');
     dress(name);
@@ -2091,12 +2493,23 @@ addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.ke
 const MEDIAPIPE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 let faceLoad, faceFinder = null, partFinder = null, handFinder = null, petFinder = null;
 // finds the face points and which pixels are hair, skin or clothes; runs in the browser, only the models are downloaded
+const MODELS = 'https://storage.googleapis.com/mediapipe-models';
+let visionLoad, faceOnly;
+const vision = () => visionLoad ||= import(`${MEDIAPIPE}/vision_bundle.mjs`).then(async lib => [lib, await lib.FilesetResolver.forVisionTasks(`${MEDIAPIPE}/wasm`)]);
+const unavailable = e => console.warn('Vision models unavailable:', e.message);
+function loadFace() {   // all the Christmas filter needs
+  return faceOnly ||= vision().then(async ([{ FaceLandmarker }, wasm]) => {
+    const make = delegate => FaceLandmarker.createFromOptions(wasm, {
+      baseOptions: { delegate, modelAssetPath: `${MODELS}/face_landmarker/face_landmarker/float16/1/face_landmarker.task` }, runningMode: 'IMAGE', numFaces: 4 });
+    const found = await make('GPU').catch(() => make('CPU'));   // the graphics chip keeps up with a moving head
+    const blank = document.createElement('canvas'); blank.width = blank.height = 256;
+    found.detect(blank);   // the first look is the slow one, so it is taken now
+    faceFinder = found;
+  }).catch(unavailable);
+}
 function loadFaces() {
-  const models = 'https://storage.googleapis.com/mediapipe-models';
-  return faceLoad ||= import(`${MEDIAPIPE}/vision_bundle.mjs`).then(async ({ FaceLandmarker, HandLandmarker, ImageSegmenter, FilesetResolver }) => {
-    const wasm = await FilesetResolver.forVisionTasks(`${MEDIAPIPE}/wasm`);
-    faceFinder = await FaceLandmarker.createFromOptions(wasm, {
-      baseOptions: { modelAssetPath: `${models}/face_landmarker/face_landmarker/float16/1/face_landmarker.task` }, runningMode: 'IMAGE', numFaces: 4 });
+  const models = MODELS;
+  return faceLoad ||= loadFace().then(vision).then(async ([{ HandLandmarker, ImageSegmenter }, wasm]) => {
     partFinder = await ImageSegmenter.createFromOptions(wasm, {
       baseOptions: { modelAssetPath: `${models}/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite` },
       runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false });
@@ -2105,7 +2518,7 @@ function loadFaces() {
     petFinder = await ImageSegmenter.createFromOptions(wasm, {
       baseOptions: { modelAssetPath: `${models}/image_segmenter/deeplab_v3/float32/1/deeplab_v3.tflite` },
       runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false });
-  }).catch(e => console.warn('Cartoon models unavailable, drawing edges only:', e.message));
+  }).catch(unavailable);
 }
 function blur(src, w, h, sigma) {
   const r = Math.ceil(sigma * 2.5), k = [], tmp = new Float32Array(w * h), out = new Float32Array(w * h);
@@ -2272,7 +2685,7 @@ function sketchPhoto(shot) {
   return c;
 }
 
-setScreen('start'); doorKey();
+setScreen('start'); doorKey(); loadFace();   // the Christmas filter, ready before the first shot
 renderer.setAnimationLoop(frame);
 </script>
 </body>
