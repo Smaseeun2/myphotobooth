@@ -120,6 +120,7 @@
 </style>
 <script src="wood.js"></script>
 <script src="aero-bg.js"></script>
+<script src="santa.js"></script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
@@ -341,26 +342,29 @@ const LAYOUTS = {
   strip: { cols: 1, w: 600, h: 1860, cw: 540, ch: 405, paper: .22 },
   grid: { cols: 2, w: 1200, h: 1800, cw: 560, ch: 790, paper: .3 },   // 4 x 6
 };
-// one aged studio portrait, painted with soft edges
-function portrait(x, px, py, w, h, seed) {
+// one studio portrait, painted with soft edges: aged, or on colour film when given backdrop hues
+function portrait(x, px, py, w, h, seed, hues) {
   const r = n => { const v = Math.sin(seed * 91.7 + n * 47.3) * 43758.5453; return v - Math.floor(v); };
   x.save(); x.beginPath(); x.rect(px, py, w, h); x.clip();
   const back = x.createRadialGradient(px + w * (.3 + r(1) * .4), py + h * .3, 4, px + w / 2, py + h / 2, w);
-  back.addColorStop(0, `hsl(34 24% ${52 + r(2) * 20}%)`); back.addColorStop(1, `hsl(26 34% ${14 + r(3) * 14}%)`);
+  const hue = hues?.[Math.floor(r(2) * hues.length)], pick = (list, n) => list[Math.floor(r(n) * list.length)];
+  back.addColorStop(0, hues ? `hsl(${hue} 75% 86%)` : `hsl(34 24% ${52 + r(2) * 20}%)`); back.addColorStop(1, hues ? `hsl(${hue} 60% 58%)` : `hsl(26 34% ${14 + r(3) * 14}%)`);
   x.fillStyle = back; x.fillRect(px, py, w, h);
   const people = r(4) > .7 ? [-.19, .19] : [(r(5) - .5) * .14];
   people.forEach((off, i) => {
     const k = people.length > 1 ? .8 : 1, cx = px + w * (.5 + off), cy = py + h * (.42 + r(6 + i) * .08), head = w * .17 * k;
     const blob = (dx, dy, rx, ry, color, soft = 2) => { x.filter = `blur(${soft}px)`; x.fillStyle = color; x.beginPath(); x.ellipse(cx + dx * head, cy + dy * head, rx * head, ry * head, 0, 0, 7); x.fill(); };
-    const hair = `hsl(22 36% ${9 + r(8 + i) * 26}%)`, long = r(10 + i) > .5;
+    const hair = hues ? pick(['#2a1a12', '#5a3420', '#a4562a', '#e0b45a', '#171014'], 8 + i) : `hsl(22 36% ${9 + r(8 + i) * 26}%)`, long = r(10 + i) > .5;
+    const skin = hues ? pick(['#f6cdb0', '#eab592', '#c98e68', '#ffd9c4'], 16 + i) : '#cfae8c';
     if (long) blob(0, .35, 1.35, 1.65, hair, 3);
-    blob(0, 3.1, 2.5, 1.9, `hsl(24 22% ${10 + r(12 + i) * 40}%)`);
-    blob(0, 1.45, .42, .7, '#a98566');
-    blob(0, 1.9, .75, .45, '#e6d8bd');
-    blob(0, 0, .95, 1.18, '#cfae8c');
-    blob(.38, .1, .55, 1, '#7d5c4466', 4);
+    blob(0, 3.1, 2.5, 1.9, hues ? `hsl(${pick([352, 140, 215, 330, 45, 265], 12 + i)} 68% 44%)` : `hsl(24 22% ${10 + r(12 + i) * 40}%)`);
+    blob(0, 1.45, .42, .7, hues ? skin : '#a98566');
+    blob(0, 1.9, .75, .45, hues ? '#fffaf4' : '#e6d8bd');
+    blob(0, 0, .95, 1.18, skin);
+    blob(.38, .1, .55, 1, hues ? '#b0604033' : '#7d5c4466', 4);
+    if (hues) for (const side of [-.5, .5]) blob(side, .34, .24, .15, '#ff6f7c77', 2);
     blob(-.36, -.08, .15, .08, '#3a2416', 1); blob(.36, -.08, .15, .08, '#3a2416', 1);
-    blob(.04, .25, .1, .24, '#8a654a77'); blob(0, .65, .3, .09, '#6e3f30', 1);
+    blob(.04, .25, .1, .24, '#8a654a77'); blob(0, .65, .3, .09, hues ? '#c4303f' : '#6e3f30', 1);
     blob(0, -.85, 1.06, .52, hair);
     if (r(14 + i) > .66) { blob(0, -1.05, 1.7, .24, '#1d120b', 1); blob(0, -1.45, .95, .6, '#261810', 1); }
   });
@@ -378,6 +382,25 @@ function print(seed, format) {
     x.fillStyle = '#8a5a2233';
     x.beginPath(); x.arc((seed * 83) % (w * k), (seed * 131) % (h * k), 26, 0, 7); x.fill();
     speckle(x, w * k, h * k, 1400, .25);
+  });
+}
+// the Christmas and sticker booths show their own frames, in colour
+function samplePrint(theme, seed, format) {
+  const { cols, w, h, cw, ch } = LAYOUTS[format], k = format === 'strip' ? 1 / 3 : 1 / 4;
+  const frames = Object.entries(THEMES[theme].frames), [id, { bg }] = frames[seed % frames.length];
+  return paint(w * k, h * k, x => {
+    if (theme === 'puri') { x.save(); x.scale(k, k); puriPaper(x, w, h, id); x.restore(); }
+    else {
+      x.fillStyle = bg; x.fillRect(0, 0, w * k, h * k);
+      x.fillStyle = id === 'frost' ? '#9fc3e8' : '#ffffffcc';
+      for (let i = 0; i < 90; i++) { x.beginPath(); x.arc((i * 263.7) % (w * k), (i * 431.3) % (h * k), .8 + (i % 3) * .6, 0, 7); x.fill(); }
+    }
+    for (let i = 0; i < 4; i++) {
+      const at = [(30 + (i % cols) * (cw + 20)) * k, (30 + Math.floor(i / cols) * (ch + 20)) * k, cw * k, ch * k];
+      at[0] += at[2] * .06; at[1] += at[3] * .05; at[2] *= .88; at[3] *= .9;
+      portrait(x, ...at, seed * 7 + i, theme === 'puri' ? [335, 350, 280, 200, 45] : [0, 140, 215, 40]);
+      if (theme === 'puri') { x.strokeStyle = '#fff'; x.lineWidth = 3; x.strokeRect(...at); }
+    }
   });
 }
 add(new THREE.Mesh(new THREE.PlaneGeometry(.55, .61), new THREE.MeshStandardMaterial({ color: '#1b120d', roughness: 1 })), .675, 1.72, .7265, booth);
@@ -661,18 +684,56 @@ function crop(src, sw, sh, mirror, W = LAYOUTS[choice.layout].cw, H = LAYOUTS[ch
   const x = c.getContext('2d'), s = Math.max(W / sw, H / sh);
   if (mirror) { x.translate(W, 0); x.scale(-1, 1); }
   x.drawImage(src, (W - sw * s) / 2, (H - sh * s) / 2, sw * s, sh * s);
+  x.setTransform(1, 0, 0, 1, 0, 0);   // whoever draws on the photo next must not be mirrored too
   return c;
 }
-// Christmas: a Santa hat on the odd shots, Rudolph's antlers and nose on the even ones, and snow; baked into the photo
-let seenFaces = [], seenAt = 0, seenGap = 0;
+const [santaHat, antlerL, antlerR, redNose] = [window.SANTA, window.ANTLER_L, window.ANTLER_R, window.NOSE].map(src => Object.assign(new Image(), { src }));   // a data URL, so a page opened from disk can still read its canvas
+// Christmas: each shot has its own filter (snow on the shoulders, Santa hat, Rudolph, tree lights and a star), snow falls on all
+let seenFaces = [], seenPiles = [], seenAt = 0, seenGap = 0, pileAt = 0, snowSince = 0;
+// the shoulders' top edge and where the body begins and ends on the way down, from the chin in face widths so that they follow the head
+function shoulders(c, faces) {
+  if (!faces.length || !shoulderFinder) return [];
+  const found = shoulderFinder.segment(c), mask = found.confidenceMasks[0], mw = mask.width, mh = mask.height, person = mask.getAsFloat32Array();
+  const solid = (x, y) => x >= 0 && x < c.width && y >= 0 && y < c.height && person[Math.floor(y * mh / c.height) * mw + Math.floor(x * mw / c.width)] > .5;
+  const piles = faces.map(face => {
+    const cx = face[152].x * c.width, cy = face[152].y * c.height;
+    const w = Math.hypot((face[454].x - face[234].x) * c.width, (face[454].y - face[234].y) * c.height);
+    const edgeAt = (v, side) => {   // how far the body reaches at this height
+      let u = 0;
+      while (u < 2.2 && solid(cx + side * (u + .06) * w, cy + v * w)) u += .06;
+      return side * u;
+    };
+    // one turn of the lights: it comes round one side and leaves lower down on the other; the neck is left bare
+    const wraps = [];
+    for (let v = .4; v < 8 && cy + (v + .45) * w < c.height; v += .42) wraps.push([v, edgeAt(v, -1), v + .45, edgeAt(v + .45, 1)]);
+    const snow = [-1, 1].map(side => {
+      const edge = [];
+      for (let u = .5; u <= 1.6; u += .07) {   // outward from the neck
+        const x = cx + side * u * w;
+        let y = cy - .25 * w;
+        if (solid(x, y)) continue;   // hair or a raised hand, not a shoulder
+        while (y < cy + 1.2 * w && !solid(x, y)) y += Math.max(1, w / 40);
+        const v = (y - cy) / w;
+        if (edge.length && v - edge.at(-1)[1] > .09) break;   // too steep for snow to stay
+        if (y < cy + 1.2 * w && y < c.height) edge.push([(x - cx) / w, v]);
+      }
+      return edge;
+    });
+    return { snow, wraps };
+  });
+  found.close();
+  return piles;
+}
 function festive(c, n, time, live) {
   const x = c.getContext('2d'), W = c.width, H = c.height;
   if (!live || time - seenAt > seenGap) {   // look again as often as the device can, or the hat trails behind the head
     const from = performance.now();
     seenFaces = faceFinder?.detect(c).faceLandmarks ?? [];
+    if ((n === 1 || n === 4) && (!live || time - pileAt > 400)) { seenPiles = shoulders(c, seenFaces); pileAt = time; }   // shoulders move little
     seenAt = time; seenGap = Math.min(150, (performance.now() - from) * 1.5);
   }
-  for (const face of seenFaces) {
+  const depth = Math.max(0, Math.min(1, (time - snowSince) / 1400));   // settles fast: full halfway through the countdown
+  for (const [who, face] of seenFaces.entries()) {
     const at = i => [face[i].x * W, face[i].y * H], [lx, ly] = at(33), [rx, ry] = at(263);
     const w = Math.hypot(at(454)[0] - at(234)[0], at(454)[1] - at(234)[1]);
     const ball = (bx, by, r, light, dark) => {
@@ -680,27 +741,62 @@ function festive(c, n, time, live) {
       shade.addColorStop(0, light); shade.addColorStop(1, dark);
       x.fillStyle = shade; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
     };
-    x.save(); x.translate(...at(n % 2 ? 10 : 4)); x.rotate(Math.atan2(ry - ly, rx - lx));
-    if (n % 2) {
-      x.fillStyle = '#d3202c'; x.beginPath(); x.moveTo(-.54 * w, -.05 * w);
-      x.quadraticCurveTo(-.2 * w, -.95 * w, .3 * w, -.72 * w); x.quadraticCurveTo(.68 * w, -.55 * w, .72 * w, -.12 * w);
-      x.quadraticCurveTo(.5 * w, -.36 * w, .42 * w, -.3 * w); x.lineTo(.54 * w, -.05 * w); x.fill();
-      ball(.72 * w, -.1 * w, .13 * w, '#ffffff', '#d9e2ee');
-      x.fillStyle = '#fbfdff'; x.beginPath(); x.roundRect(-.6 * w, -.14 * w, 1.2 * w, .22 * w, .11 * w); x.fill();
-    } else ball(0, 0, .12 * w, '#ff8a80', '#b80f1c');
-    x.restore();
-    if (n % 2) continue;
-    x.save(); x.translate(...at(10)); x.rotate(Math.atan2(ry - ly, rx - lx)); x.lineCap = x.lineJoin = 'round';
-    x.scale(1, Math.max(.45, Math.min(1, (at(10)[1] - 4) / (.88 * w))));   // squat ones when the head is near the top edge
-    for (const side of [-1, 1]) for (const [color, width] of [['#4a2c17', .11], ['#9a6a3f', .065]]) {   // a dark edge, then the antler
-      x.strokeStyle = color; x.lineWidth = width * w; x.beginPath();
-      const to = (u, v) => x.lineTo(side * u * w, -v * w), from = (u, v) => x.moveTo(side * u * w, -v * w);
-      from(.22, .02); to(.34, .34); to(.5, .56); to(.56, .82);
-      from(.34, .34); to(.18, .6);
-      from(.5, .56); to(.76, .68);
-      x.stroke();
+    const [chinX, chinY] = at(152), body = seenPiles[who];
+    const glow = (gx, gy, r, color) => {
+      const g = x.createRadialGradient(gx, gy, 0, gx, gy, r);
+      g.addColorStop(0, color + 'cc'); g.addColorStop(1, color + '00'); x.fillStyle = g; x.fillRect(gx - r, gy - r, r * 2, r * 2);
+    };
+    if (n === 1) for (const edge of body?.snow ?? []) for (const [color, sink, size] of [['#c5d8ee', .03, 1], ['#ffffff', 0, .86]]) {   // a blue shade under white
+      x.fillStyle = color; x.beginPath();
+      edge.forEach(([u, v], i) => {
+        const r = w * depth * size * (.04 + .025 * Math.abs(Math.sin(i * 12.9))) * (i && i < edge.length - 1 ? 1 : .6);
+        const px = chinX + u * w, py = chinY + (v + sink) * w - r * .25;
+        x.moveTo(px + r * 1.5, py); x.ellipse(px, py, r * 1.5, r, 0, 0, 7);
+      });
+      x.fill();
     }
-    x.restore();
+    if (n === 2 || n === 3) {
+      x.save(); x.translate(...at(n === 2 ? 10 : 4)); x.rotate(Math.atan2(ry - ly, rx - lx));
+      if (n === 2) {
+        const k = 1.4 * w / 255;   // the brim is 255px wide in the picture; (142, 140) is where it sits on the forehead
+        x.drawImage(santaHat, -142 * k, -140 * k, santaHat.width * k, santaHat.height * k);
+      } else x.drawImage(redNose, -.14 * w, -.14 * w, .28 * w, .28 * w);
+      x.restore();
+    }
+    if (n === 3) {
+      x.save(); x.translate(...at(10)); x.rotate(Math.atan2(ry - ly, rx - lx));
+      const tall = Math.max(.7 * w, Math.min(1.25 * w, at(10)[1] - 4)), k = tall / 420;   // smaller when the head is near the top edge
+      // each antler stands on its stem, a little way either side of the parting
+      for (const [antler, stem, side] of [[antlerL, 119, -1], [antlerR, 61, 1]]) x.drawImage(antler, side * .27 * w - stem * k, .04 * w - tall, antler.width * k, tall);
+      x.restore();
+    }
+    if (n === 4) {   // strings of lights wound round and round the body, and a star over the head
+      const spot = (u, v) => [chinX + u * w, chinY + v * w];
+      const bulbs = [];
+      x.strokeStyle = '#123524'; x.lineWidth = w * .02; x.lineCap = 'round';
+      for (const [v1, left, v2, right] of body?.wraps ?? []) {
+        if (right - left < .2) continue;
+        // a half ring: it leaves each side heading down, the way a string goes round something round
+        const deep = Math.min(.42, (right - left) * .28);
+        const ring = [spot(left, v1), spot(left, v1 + deep), spot(right, v2 + deep), spot(right, v2)];
+        x.beginPath(); x.moveTo(...ring[0]); x.bezierCurveTo(...ring[1], ...ring[2], ...ring[3]); x.stroke();
+        const many = Math.max(2, Math.round((right - left) * 1.25 / .2));
+        for (let j = 0; j <= many; j++) {
+          const t = j / many, u = 1 - t, part = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+          bulbs.push([...[0, 1].map(d => part.reduce((sum, k, n) => sum + k * ring[n][d], 0)), .6 + .4 * Math.sin(Math.PI * t)]);   // smaller as it turns away
+        }
+      }
+      bulbs.forEach(([bx, by, size], i) => {
+        const color = ['#ffd54a', '#ff4b4b', '#4fd1ff', '#6be675'][i % 4], on = .75 + .25 * Math.sin(time / 180 + i * 2.1);   // twinkling
+        glow(bx, by, w * .13 * on * size, color);
+        ball(bx, by, w * .045 * size, '#ffffff', color);
+      });
+      const [sx, top] = at(10), r = w * .24, sy = Math.max(r * 1.1, top - w * .55);
+      glow(sx, sy, r * 2.6, '#ffe066');
+      x.fillStyle = '#ffd92e'; x.strokeStyle = '#fff6b8'; x.lineWidth = r * .12; x.lineJoin = 'round'; x.beginPath();
+      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * .45 : r; x.lineTo(sx + d * Math.cos(a), sy + d * Math.sin(a)); }
+      x.closePath(); x.fill(); x.stroke();
+    }
   }
   x.fillStyle = '#ffffffd9';
   const scatter = n => Math.abs(Math.sin(n) * 43758.5) % 1;   // evenly spread, no visible rows
@@ -1193,6 +1289,7 @@ async function ready() {
   if (!await camReady) { setScreen('nocam'); busy = false; return; }
   shots = []; shot = { n: 1, count: 0 }; setScreen('shoot');
   if (T.xmas) { loadFace(); for (let i = 0; i < 40 && !faceFinder; i++) await wait(200); }   // the hat needs the face model; snow alone if it never comes
+  snowSince = performance.now();
   for (let i = 0; i < 4; i++) {
     shot.n = i + 1;
     for (let n = 3; n > 0; n--) { shot.count = n; await wait(1000); }   // silent countdown
@@ -1267,7 +1364,7 @@ $('files').onchange = async e => {
   try {
     const images = await Promise.all(files.map(f => createImageBitmap(f)));
     shots = [0, 1, 2, 3].map(i => { const m = images[i % images.length]; return crop(m, m.width, m.height); });
-    if (T.xmas) { await Promise.race([loadFace(), wait(8000)]); shots.forEach((c, i) => festive(c, i + 1, i * 7919)); }
+    if (T.xmas) { await Promise.race([loadFace(), wait(8000)]); snowSince = -1e9; shots.forEach((c, i) => festive(c, i + 1, i * 7919)); }
   } catch {
     $('printMsg').textContent = '';
     alert('One of those files could not be opened. Choose JPG or PNG photos.');
@@ -1898,7 +1995,8 @@ function xmasUp() {
   for (const [o] of looks) {
     const original = looks.get(o).real, { text, size, dim } = o.userData;
     let m = original === wood ? pine : original === brass ? redTrim : copyOf(original);
-    if (o === curtain) m = candy;
+    if (o.userData.keep) m = new THREE.MeshStandardMaterial({ map: samplePrint('xmas', ...o.userData.keep), color: '#c8c8c8', roughness: .6 });
+    else if (o === curtain) m = candy;
     else if (o === wall) m = night;
     else if (o === floor) m = snow;
     else if (o === under) m = new THREE.MeshBasicMaterial({ color: '#b9cbe2', fog: false });
@@ -2088,7 +2186,8 @@ function puriUp() {
   for (const [o] of looks) {
     const original = looks.get(o).real, { text, size, dim } = o.userData;
     let m = original === wood ? body : original === brass ? trim : copyOf(original);
-    if (o === curtain) m = drape;
+    if (o.userData.keep) m = new THREE.MeshStandardMaterial({ map: samplePrint('puri', ...o.userData.keep), color: '#c8c8c8', roughness: .6 });
+    else if (o === curtain) m = drape;
     else if (o === wall) m = wallArt;
     else if (o === floor) m = ground;
     else if (o === under) m = new THREE.MeshBasicMaterial({ color: '#ff9cc6', fog: false });
@@ -2491,20 +2590,26 @@ addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.ke
 
 /* ---------- next door, the photos come out as line drawings ---------- */
 const MEDIAPIPE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-let faceLoad, faceFinder = null, partFinder = null, handFinder = null, petFinder = null;
+let shoulderFinder = null, faceLoad, faceFinder = null, partFinder = null, handFinder = null, petFinder = null;
 // finds the face points and which pixels are hair, skin or clothes; runs in the browser, only the models are downloaded
 const MODELS = 'https://storage.googleapis.com/mediapipe-models';
 let visionLoad, faceOnly;
 const vision = () => visionLoad ||= import(`${MEDIAPIPE}/vision_bundle.mjs`).then(async lib => [lib, await lib.FilesetResolver.forVisionTasks(`${MEDIAPIPE}/wasm`)]);
 const unavailable = e => console.warn('Vision models unavailable:', e.message);
 function loadFace() {   // all the Christmas filter needs
-  return faceOnly ||= vision().then(async ([{ FaceLandmarker }, wasm]) => {
+  return faceOnly ||= vision().then(async ([{ FaceLandmarker, ImageSegmenter }, wasm]) => {
     const make = delegate => FaceLandmarker.createFromOptions(wasm, {
       baseOptions: { delegate, modelAssetPath: `${MODELS}/face_landmarker/face_landmarker/float16/1/face_landmarker.task` }, runningMode: 'IMAGE', numFaces: 4 });
     const found = await make('GPU').catch(() => make('CPU'));   // the graphics chip keeps up with a moving head
     const blank = document.createElement('canvas'); blank.width = blank.height = 256;
     found.detect(blank);   // the first look is the slow one, so it is taken now
     faceFinder = found;
+    const outline = delegate => ImageSegmenter.createFromOptions(wasm, {   // where the shoulders are
+      baseOptions: { delegate, modelAssetPath: `${MODELS}/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite` },
+      runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true });
+    const ready = await outline('GPU').catch(() => outline('CPU'));
+    ready.segment(blank).close();
+    shoulderFinder = ready;
   }).catch(unavailable);
 }
 function loadFaces() {
