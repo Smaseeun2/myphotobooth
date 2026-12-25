@@ -679,8 +679,17 @@ const TONES = {
 const choice = { layout: 'strip', frame: 'ivory', tone: 'sepia', backdrop: 'meadow' };
 let shots = [], printCanvas;
 
-function crop(src, sw, sh, mirror, W = LAYOUTS[choice.layout].cw, H = LAYOUTS[choice.layout].ch) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
+// gives a canvas's memory back at once; iOS Safari is slow to collect them and caps the total
+const release = c => { if (c) c.width = c.height = 0; };
+function releaseShots() {
+  for (const s of shots) { release(s.drawing); release(s.person); release(s); }
+  shots = [];
+}
+// the live preview is redrawn every frame, so it keeps one canvas
+const viewfinder = document.createElement('canvas');
+const liveView = () => crop(video, video.videoWidth, video.videoHeight, true, undefined, undefined, viewfinder);
+function crop(src, sw, sh, mirror, W = LAYOUTS[choice.layout].cw, H = LAYOUTS[choice.layout].ch, c = document.createElement('canvas')) {
+  c.width = W; c.height = H;   // setting the size also clears a reused canvas
   const x = c.getContext('2d'), s = Math.max(W / sw, H / sh);
   if (mirror) { x.translate(W, 0); x.scale(-1, 1); }
   x.drawImage(src, (W - sw * s) / 2, (H - sh * s) / 2, sw * s, sh * s);
@@ -820,6 +829,7 @@ function cutOut(shot) {   // the person alone, or null if nobody is there
   const p = person.getContext('2d');
   p.filter = `blur(${W / 300}px)`; p.drawImage(small, 0, 0, W, H); p.filter = 'none';   // soft edge
   p.globalCompositeOperation = 'source-in'; p.drawImage(shot, 0, 0, W, H);
+  release(small);
   return person;
 }
 const skyImage = new Image(); skyImage.src = window.AERO_SKY;
@@ -849,6 +859,7 @@ function develop(shot) {
   const v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .65);
   v.addColorStop(0, '#0000'); v.addColorStop(1, T.doodles ? '#00000066' : '#1a0d0488');
   x.fillStyle = v; if (!T.aero && !T.puri) x.fillRect(0, 0, W, H);
+  if (source !== shot) release(source);
   return c;
 }
 function sprockets(x, w, h, wide = 15, tall = 20, gap = 40, edge = 8) {
@@ -882,7 +893,9 @@ function makePrint() {
   const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' ');
   shots.forEach((s, i) => {
     const l = 30 + (i % cols) * (cw + 20), t = top + Math.floor(i / cols) * (ch + 20);
-    x.drawImage(develop(s), l, t);
+    const photo = develop(s);
+    x.drawImage(photo, l, t);
+    if (photo !== s.drawing) release(photo);   // drawings are kept for the next frame choice
     if (T.puri) { x.strokeStyle = '#fff'; x.lineWidth = 10; x.strokeRect(l, t, cw, ch); }
     if (film) { x.fillStyle = '#e8953a'; x.font = '600 14px ui-monospace, monospace'; x.textAlign = 'left'; x.fillText(stamp, l + 6, t + ch + 15); }
     if (framed) { x.strokeStyle = '#7f9db9'; x.lineWidth = 3; x.strokeRect(l - 1.5, t - 1.5, cw + 3, ch + 3); }
@@ -926,7 +939,7 @@ function drawAeroCamera() {
   g.fillStyle = '#d6efff'; g.fillRect(0, 0, 1024, 768);
   if (video.videoWidth) {
     const { cw, ch } = LAYOUTS[choice.layout], wide = height * cw / ch;   // the whole photo, nothing hidden under the bars
-    g.drawImage(crop(video, video.videoWidth, video.videoHeight, true), (1024 - wide) / 2, top, wide, height);
+    g.drawImage(liveView(), (1024 - wide) / 2, top, wide, height);
   }
   windowBar(g, 1024, top, 'Aero Cam');
   g.fillStyle = '#ece9d8'; g.fillRect(0, bottom, 1024, 768 - bottom);
@@ -1029,7 +1042,7 @@ function drawScreen(time) {
   if (current === 'shoot') {
     if (video.videoWidth) {
       const { cw, ch } = LAYOUTS[choice.layout], vw = 768 * cw / ch;
-      const view = crop(video, video.videoWidth, video.videoHeight, true);
+      const view = liveView();
       if (T.xmas) festive(view, shot.n, time, true);
       g.drawImage(view, (1024 - vw) / 2, 0, vw, 768);
       if (T.doodles) { g.globalCompositeOperation = 'saturation'; g.fillStyle = '#888'; g.fillRect(0, 0, 1024, 768); g.globalCompositeOperation = 'source-over'; }
@@ -1062,8 +1075,9 @@ function drawScreen(time) {
   }
   if (current === 'nocam') {
     title('Camera unavailable', 170, 56);
-    text(blocked ? 'Still blocked. Turn the camera on from the' : 'Allow camera access,', 512, 280, 34);
-    text(blocked ? 'icon by the address bar, then try again.' : 'or use your own photos.', 512, 330, 34);
+    const refused = !camError || camError === 'NotAllowedError' || camError === 'SecurityError';
+    text(!refused ? 'The camera could not start.' : blocked ? 'Still blocked. Turn the camera on from the' : 'Allow camera access,', 512, 280, 34);
+    text(!refused ? 'Close other camera apps, or use your own photos.' : blocked ? 'icon by the address bar, then try again.' : 'or use your own photos.', 512, 330, 34);
   }
   if (current === 'frame') {
     const k = Math.min(520 / printCanvas.width, 670 / printCanvas.height), w = printCanvas.width * k, h = printCanvas.height * k;
@@ -1096,7 +1110,7 @@ function keyButton(id, label, go) {
   return el;
 }
 const press = b => { if (!busy && view === 'seat') b.go(); };
-function restyle(key, value) { choice[key] = value; printCanvas = makePrint(); }
+function restyle(key, value) { choice[key] = value; release(printCanvas); printCanvas = makePrint(); }
 
 /* ---------- print paper ---------- */
 const paper = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({
@@ -1110,14 +1124,37 @@ const feed = k => paper.position.set(.675, SLOT_Y - .012 + paper.scale.y * (.5 -
 /* ---------- flow ---------- */
 let busy = false, camReady = Promise.resolve(false);
 function show(id) { $('done').hidden = id !== 'done'; }
-async function startCamera() {
+let cameraPending = null, camError = '';
+const cameraLive = () => !!video.srcObject?.getVideoTracks().some(t => t.readyState === 'live');
+// every caller shares the request in flight: a second getUserMedia would stack a prompt and leak the first stream
+function startCamera() {
+  return cameraPending ||= openCamera().finally(() => cameraPending = null);
+}
+async function openCamera() {
   try {
     // once allowed, the same stream serves every booth: asking again would mean another permission prompt
-    if (!video.srcObject?.active) video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
+    if (!cameraLive()) {
+      video.srcObject?.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+      // missing on http pages and in some in-app browsers
+      if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('no camera API', 'NotSupportedError');
+      video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
+    }
     await video.play();
+    // play() can resolve before the first frame has a size, and a photo cannot be cut from nothing
+    for (let i = 0; i < 50 && !video.videoWidth; i++) await wait(100);
+    if (!video.videoWidth) throw new DOMException('no frames', 'NotReadableError');
+    camError = '';
+    preloadModels();   // only now: loading them behind the permission prompt is what an iPhone cannot spare
     return true;
-  } catch { return false; }
+  } catch (e) {
+    camError = e.name;
+    console.warn('Camera:', e.name, e.message);
+    return false;
+  }
 }
+// iOS pauses the picture while Safari is in the background
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cameraLive()) video.play().catch(() => {}); });
 
 // asks again; once the browser has been told "never", only its own settings can undo that
 let blocked = false;
@@ -1286,14 +1323,16 @@ async function insertMoney() {
 
 async function ready() {
   busy = true;
-  if (!await camReady) { setScreen('nocam'); busy = false; return; }
-  shots = []; shot = { n: 1, count: 0 }; setScreen('shoot');
+  // the second check restarts a stream that iOS has ended since it was allowed
+  if (!await camReady || !await startCamera()) { setScreen('nocam'); busy = false; return; }
+  releaseShots(); shot = { n: 1, count: 0 }; setScreen('shoot');
   if (T.xmas) { loadFace(); for (let i = 0; i < 40 && !faceFinder; i++) await wait(200); }   // the hat needs the face model; snow alone if it never comes
   snowSince = performance.now();
   for (let i = 0; i < 4; i++) {
     shot.n = i + 1;
     for (let n = 3; n > 0; n--) { shot.count = n; await wait(1000); }   // silent countdown
     shot.count = 0;
+    if (!cameraLive() || !video.videoWidth) { setScreen('nocam'); busy = false; return; }   // lost mid-shoot
     const photo = crop(video, video.videoWidth, video.videoHeight, true);
     shots.push(T.xmas ? festive(photo, i + 1, performance.now()) : photo);
     play(shutterSound, .24);   // the recording opens with a quarter second of silence
@@ -1329,7 +1368,10 @@ async function pickFrame() {
 let printing = false;
 async function leaveAndPrint() {
   busy = true; $('keys').replaceChildren();
-  paper.material.map?.dispose();
+  if (paper.material.map) {
+    paper.material.map.dispose();
+    if (paper.material.map.image !== printCanvas) release(paper.material.map.image);
+  }
   paper.material.map = new THREE.CanvasTexture(printCanvas);
   paper.material.map.colorSpace = THREE.SRGBColorSpace;
   paper.material.map.anisotropy = 8;
@@ -1362,8 +1404,15 @@ $('files').onchange = async e => {
   e.target.value = '';
   if (!files.length || busy) return;
   try {
-    const images = await Promise.all(files.map(f => createImageBitmap(f)));
-    shots = [0, 1, 2, 3].map(i => { const m = images[i % images.length]; return crop(m, m.width, m.height); });
+    // a phone photo is about 48MB decoded, so never hold more than one
+    const cut = [];
+    for (const f of files) {
+      const m = await createImageBitmap(f);
+      cut.push(crop(m, m.width, m.height));
+      m.close();
+    }
+    releaseShots();
+    shots = [0, 1, 2, 3].map(i => { const c = cut[i % cut.length]; return i < cut.length ? c : crop(c, c.width, c.height, false, c.width, c.height); });
     if (T.xmas) { await Promise.race([loadFace(), wait(8000)]); snowSince = -1e9; shots.forEach((c, i) => festive(c, i + 1, i * 7919)); }
   } catch {
     $('printMsg').textContent = '';
@@ -1444,12 +1493,12 @@ function doodle(x, cx, cy, r, kind) {
   else scribble(x, at(40, (a, i) => [Math.cos(a * 3) * i / 40, Math.sin(a * 3) * i / 40]));   // spiral
 }
 const paperBase = (x, w, h) => { x.fillStyle = PAPER; x.fillRect(0, 0, w, h); };
-const wallDrawing = paint(1024, 1024, (x, w, h) => {
+const drawWall = () => paint(1024, 1024, (x, w, h) => {
   paperBase(x, w, h);
   [[120, 180], [520, 90], [860, 330], [300, 520], [690, 640], [150, 860], [900, 900], [480, 330]].forEach(([px, py], i) => doodle(x, px, py, 34 + i % 3 * 10, i % 3));
 }, [4, 2]);
 // crayon curtain: a stroke down every valley of the pleats, with loose hatching
-const curtainDrawing = paint(1024, 1024, (x, w, h) => {
+const drawCurtain = () => paint(1024, 1024, (x, w, h) => {
   x.fillStyle = '#ffb3a7'; x.fillRect(0, 0, w, h);
   x.strokeStyle = '#e4572e88'; x.lineWidth = 5;
   for (let i = 0; i < 2200; i++) { const px = Math.random() * w, py = Math.random() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 14 + jit(8), py - 26 + jit(10)); x.stroke(); }
@@ -1549,7 +1598,7 @@ function shaky(geometry) {
   return new LineSegmentsGeometry().setPositions(out);
 }
 const SIGNS = { 'The Red Curtain': 'Doodle Booth', 'Photographs · 4 Poses': 'draw yourself in!' };
-let looks;   // mesh -> its two materials, built the first time the visitor goes next door
+let looks;   // mesh -> its drawn material, built the first time the visitor goes next door
 // the pinned prints next door are what the drawn booth itself would print
 function doodlePrint(seed, format) {
   const { cols, w, h, cw, ch } = LAYOUTS[format], k = format === 'strip' ? 1 / 3 : 1 / 4;
@@ -1602,12 +1651,16 @@ function drawnLens() {
   line.userData.line = true; line.raycast = () => {};
   lensRing.add(line);
 }
+// mesh -> its own material, noted before any booth adds parts of its own
+const originals = new Map();
+function noteOriginals() {
+  const skip = new Set([screen, led, lamp, paper, card, ...card.children, ...invite.children]);
+  set.traverse(o => { if (o.isMesh && !skip.has(o)) originals.set(o, o.material); });
+}
 function sketchUp() {
   looks = new Map();
-  const skip = new Set([screen, led, lamp, paper, card, ...card.children, ...invite.children]);
-  const meshes = [];
-  set.traverse(o => { if (o.isMesh && !skip.has(o)) meshes.push(o); });
-  for (const o of meshes) {
+  const wallDrawing = drawWall(), curtainDrawing = drawCurtain();
+  for (const [o, real] of originals) {
     const { text, size, keep } = o.userData;
     let sketch;
     if (o === curtain) sketch = flat('#fff', { map: curtainDrawing, side: THREE.DoubleSide });
@@ -1616,12 +1669,12 @@ function sketchUp() {
     else if (o === wall) sketch = flat('#fff', { map: wallDrawing });
     else if (text) { const [w, h] = o.userData.dim; sketch = flat('#fff', { map: label(SIGNS[text] || text, w, h, { font: HAND, size: size * 1.1, color: INK, bg: PAPER }).material.map }); }
     else if (keep) sketch = flat('#fff', { map: doodlePrint(...keep) });
-    else sketch = flat(o.material === velvet ? '#ff8a70' : o.material === brass ? CORAL : o.material === dark ? '#4a4a4a' : o.material === white ? INK : PAPER);
+    else sketch = flat(real === velvet ? '#ff8a70' : real === brass ? CORAL : real === dark ? '#4a4a4a' : real === white ? INK : PAPER);
     if (o === drawnSlot) sketch = flat('#fff', { map: slotDrawing(), alphaTest: .5 });
     const replaced = o === lens || o === lensRing || (o.parent === reader && o !== drawnSlot);   // pen drawings stand in for these
     if (replaced) sketch.visible = false;
-    looks.set(o, { real: o.material, sketch });
-    if (replaced || o === drawnSlot || o === decor || o === backDecor || o === under || o === curtain || o === floor || o === wall || o.material === white) continue;
+    looks.set(o, sketch);
+    if (replaced || o === drawnSlot || o === decor || o === backDecor || o === under || o === curtain || o === floor || o === wall || real === white) continue;
     const edges = shaky(new THREE.EdgesGeometry(size && Array.isArray(size) ? new THREE.BoxGeometry(...size) : o.geometry, 40));
     const line = new LineSegments2(edges, pencil);
     line.userData.line = true; line.raycast = () => {};
@@ -1713,10 +1766,10 @@ function aeroUp() {
   aeroMats = new Map();
   const skip = new Set([screen, led, lamp, paper, card, ...card.children, ...invite.children]);
   const meshes = [];
-  set.traverse(o => { if (o.isMesh && !o.userData.line && !skip.has(o)) meshes.push(o); });
+  set.traverse(o => { if (o.isMesh && !o.userData.line && !o.userData.only && !skip.has(o)) meshes.push(o); });
   for (const o of meshes) {
     const { size } = o.userData;
-    const original = looks.get(o)?.real ?? o.material;
+    const original = originals.get(o) ?? o.material;
     let m = original === brass ? chrome : original === dark ? grey : original === white ? white : shell;
     // the picture replaces wall, floor and wainscot
     if (o === wall || o === floor || o === under || o === drawnSlot || size?.[0] === 14) m = new THREE.MeshBasicMaterial({ visible: false });
@@ -1992,8 +2045,8 @@ function xmasUp() {
   // every surface gets its own copy, so it can be clipped to this room
   const copies = new Map();
   const copyOf = m => copies.get(m) || copies.set(m, m.clone()).get(m);
-  for (const [o] of looks) {
-    const original = looks.get(o).real, { text, size, dim } = o.userData;
+  for (const [o, original] of originals) {
+    const { text, size, dim } = o.userData;
     let m = original === wood ? pine : original === brass ? redTrim : copyOf(original);
     if (o.userData.keep) m = new THREE.MeshStandardMaterial({ map: samplePrint('xmas', ...o.userData.keep), color: '#c8c8c8', roughness: .6 });
     else if (o === curtain) m = candy;
@@ -2183,8 +2236,8 @@ function puriUp() {
   // every surface gets its own copy, so it can be clipped to this room
   const copies = new Map();
   const copyOf = m => copies.get(m) || copies.set(m, m.clone()).get(m);
-  for (const [o] of looks) {
-    const original = looks.get(o).real, { text, size, dim } = o.userData;
+  for (const [o, original] of originals) {
+    const { text, size, dim } = o.userData;
     let m = original === wood ? body : original === brass ? trim : copyOf(original);
     if (o.userData.keep) m = new THREE.MeshStandardMaterial({ map: samplePrint('puri', ...o.userData.keep), color: '#c8c8c8', roughness: .6 });
     else if (o === curtain) m = drape;
@@ -2259,7 +2312,7 @@ function paintStudio() {
   for (const item of studio.items) paintItem(x, item);
 }
 function reframe(id) {
-  choice.frame = id; studio.base = makePrint();
+  choice.frame = id; release(studio.base); studio.base = makePrint();
   for (const b of $('frames').children) b.toggleAttribute('aria-pressed', b.dataset.frame === id);
   paintStudio();
 }
@@ -2297,7 +2350,7 @@ function openStudio() {
   studio.items = []; studio.held = studio.line = null;
   const art = $('art');
   choice.frame = Object.keys(T.frames)[0];
-  studio.base = makePrint(); art.width = studio.base.width; art.height = studio.base.height;
+  release(studio.base); studio.base = makePrint(); art.width = studio.base.width; art.height = studio.base.height;
   $('studio').hidden = false; pickTool('sticker'); reframe(choice.frame);
   return zoom(true);
 }
@@ -2361,15 +2414,16 @@ function unlit(m, on, base) {
   m.emissiveMap = on ? m.map : null; m.toneMapped = !on; m.needsUpdate = true;
 }
 const ORDER = ['mirror', 'xmas', 'classic', 'sketch', 'aero', 'puri'];   // left to right
-let active = 'xmas', built = false;   // the booth a visitor meets first
+let active = 'xmas';   // the booth a visitor meets first
 function dress(name) {
-  if (!looks) sketchUp();
-  if (!aeroMats) aeroUp();
-  if (!xmasMats) xmasUp();
-  if (!puriMats) puriUp();
+  // each booth costs tens of megabytes of canvases: build it when first visited, not all at load
+  if (name === 'sketch' && !looks) sketchUp();
+  if (name === 'aero' && !aeroMats) aeroUp();
+  if (name === 'xmas' && !xmasMats) xmasUp();
+  if (name === 'puri' && !puriMats) puriUp();
   const drawn = name === 'sketch', glossy = name === 'aero';
   T = THEMES[name];
-  for (const [mesh, m] of looks) mesh.material = drawn ? m.sketch : m.real;
+  for (const [mesh, real] of originals) mesh.material = drawn ? looks.get(mesh) : real;
   if (glossy) for (const [mesh, m] of aeroMats) mesh.material = m;
   if (name === 'xmas') for (const [mesh, m] of xmasMats) mesh.material = m;
   if (name === 'puri') for (const [mesh, m] of puriMats) mesh.material = m;
@@ -2400,13 +2454,10 @@ function dress(name) {
   choice.tone = T.tone;
   choice.backdrop = 'meadow';
   unlit(card.material, drawn, '#d8d2c4');
-  if (built && (drawn || glossy)) loadFaces(); else if (built && T.xmas) loadFace();
+  if (cameraLive()) preloadModels();
 }
-sketchUp();
-aeroUp();
-xmasUp();
-puriUp();
-dress(active); built = true; scene.background.set(T.sky);
+noteOriginals();
+dress(active); scene.background.set(T.sky);
 const markBooth = () => { for (const b of $('picker').children) b.toggleAttribute('aria-current', b.dataset.booth === active); };
 for (const b of $('picker').children) b.onclick = () => visit(b.dataset.booth);
 markBooth();
@@ -2596,6 +2647,10 @@ const MODELS = 'https://storage.googleapis.com/mediapipe-models';
 let visionLoad, faceOnly;
 const vision = () => visionLoad ||= import(`${MEDIAPIPE}/vision_bundle.mjs`).then(async lib => [lib, await lib.FilesetResolver.forVisionTasks(`${MEDIAPIPE}/wasm`)]);
 const unavailable = e => console.warn('Vision models unavailable:', e.message);
+// the models the current booth will want, fetched ahead of the first shot
+function preloadModels() {
+  if (T.doodles || T.aero) loadFaces(); else if (T.xmas) loadFace();
+}
 function loadFace() {   // all the Christmas filter needs
   return faceOnly ||= vision().then(async ([{ FaceLandmarker, ImageSegmenter }, wasm]) => {
     const make = delegate => FaceLandmarker.createFromOptions(wasm, {
@@ -2790,7 +2845,7 @@ function sketchPhoto(shot) {
   return c;
 }
 
-setScreen('start'); doorKey(); loadFace();   // the Christmas filter, ready before the first shot
+setScreen('start'); doorKey();
 renderer.setAnimationLoop(frame);
 </script>
 </body>
